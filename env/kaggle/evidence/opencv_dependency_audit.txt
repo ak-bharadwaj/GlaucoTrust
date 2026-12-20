@@ -1,0 +1,23 @@
+--- reverse tree: opencv-python-headless ---
+Using Python 3.12.15 environment at: /opt/glaucotrust-py312
+opencv-python-headless v5.1.0.95
+└── grad-cam v1.5.7
+--- reverse tree: opencv-python ---
+Using Python 3.12.15 environment at: /opt/glaucotrust-py312
+--- grad-cam Requires-Dist ---
+[grad-cam==1.5.7]
+   numpy
+   Pillow
+   torch>=1.7.1
+   torchvision>=0.13
+   ttach
+   tqdm
+   opencv-python-headless
+   matplotlib
+   scikit-learn
+   scipy
+[segmentation-models-pytorch==0.6.0]
+[timm==1.0.32]
+[imagehash==5.0.3]
+--- installed opencv dists ---
+opencv-python-headless      5.1.0.95

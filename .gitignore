@@ -1,0 +1,174 @@
+# GlaucoTrust .gitignore (DRAFT — awaiting human review before git init)
+# Enforces Master Plan §2 Rule 7 (no datasets, patient images, or checkpoints in git/CI)
+# and §7 Security (no credentials, uploads, SQLite audit DBs, or runtime artifacts).
+# NOTE: Anchored paths (/models/, /artifacts/, etc.) avoid ignoring src/glaucotrust/models/.
+
+# ---------------------------------------------------------------------------
+# 1. Datasets & raw medical data (keep data/manifests/ and data/splits/ tracked)
+# ---------------------------------------------------------------------------
+/data/raw/
+/data/interim/
+/data/processed/
+/data/external/
+/data/downloads/
+/data/cache/
+/datasets/
+/papila/
+/refuge/
+/g1020/
+
+# Archive bundles often holding raw datasets
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.tar.bz2
+*.tar.xz
+*.7z
+*.rar
+
+# ---------------------------------------------------------------------------
+# 2. Patient / retinal images & runtime uploads/artifacts
+# ---------------------------------------------------------------------------
+/uploads/
+/artifacts/
+/runtime/
+/static/generated/
+/tmp/
+
+# Block image/medical formats globally so patient images are never committed.
+# If WP1+ adds synthetic non-patient test fixtures, review and negate explicitly.
+*.png
+*.jpg
+*.jpeg
+*.jpe
+*.tif
+*.tiff
+*.bmp
+*.webp
+*.gif
+*.dcm
+*.nii
+*.nii.gz
+*.nrrd
+
+# ---------------------------------------------------------------------------
+# 3. Model checkpoints, weights, serialized estimators & bundles
+# ---------------------------------------------------------------------------
+/checkpoints/
+/models/
+/weights/
+/bundles/
+/outputs/
+/runs/
+/mlruns/
+/wandb/
+
+*.pt
+*.pth
+*.pwf
+*.ckpt
+*.safetensors
+*.onnx
+*.bin
+*.h5
+*.hdf5
+*.pb
+*.tflite
+*.pkl
+*.pickle
+*.joblib
+*.npy
+*.npz
+
+# ---------------------------------------------------------------------------
+# 4. Virtual environments & local Python/tooling caches
+# ---------------------------------------------------------------------------
+.venv/
+venv/
+virtualenv/
+env.bak/
+venv.bak/
+conda-env/
+.uv-cache/
+.cache/
+
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+.eggs/
+/build/
+/dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.pyright/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+
+# ---------------------------------------------------------------------------
+# 5. SQLite databases & audit logs
+# ---------------------------------------------------------------------------
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
+
+# ---------------------------------------------------------------------------
+# 6. Credentials, API tokens, keys & local env overrides
+# ---------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+.kaggle/
+kaggle.json
+*credentials*.json
+*secret*
+*token*
+*.pem
+*.key
+*.pfx
+*.p12
+.netrc
+
+# ---------------------------------------------------------------------------
+# 7. Generated logs, temp files & notebooks
+# ---------------------------------------------------------------------------
+/logs/
+*.log
+*.tmp
+*.temp
+*.bak
+*.orig
+.ipynb_checkpoints/
+
+# Explicitly allow non-patient environment verification logs committed as evidence
+!env/kaggle/evidence/*.log
+
+# ---------------------------------------------------------------------------
+# 8. OS & editor clutter
+# ---------------------------------------------------------------------------
+.DS_Store
+.DS_Store?
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+desktop.ini
+$RECYCLE.BIN/
+.vscode/
+.idea/
+*.swp
+*.swo
+*~

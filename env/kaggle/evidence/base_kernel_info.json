@@ -1,0 +1,8 @@
+{
+  "timestamp_utc": "2026-12-20T02:22:23.233985+00:00",
+  "active_kernel_python": "3.13.16 (main, Oct  1 2026, 15:40:24) [GCC 13.3.0]",
+  "active_kernel_executable": "/usr/bin/python3",
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "uv_path": "/usr/local/bin/uv",
+  "conda_path": null
+}

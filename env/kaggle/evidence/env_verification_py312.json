@@ -1,0 +1,252 @@
+{
+  "timestamp_utc": "2026-12-20T02:23:13.961922+00:00",
+  "python": {
+    "version": "3.12.15 (main, Oct 14 2026, 01:05:27) [Clang 23.1.3 ]",
+    "version_short": "3.12.15",
+    "executable": "/opt/glaucotrust-py312/bin/python",
+    "prefix": "/opt/glaucotrust-py312",
+    "base_prefix": "/root/.local/share/uv/python/cpython-3.12.15-linux-x86_64-gnu",
+    "in_virtualenv": true,
+    "matches_3_12": true
+  },
+  "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+  "opencv_audit": {
+    "opencv-python": null,
+    "opencv-python-headless": "5.1.0.95",
+    "opencv-contrib-python": null,
+    "opencv-contrib-python-headless": null,
+    "headless_only_ok": true
+  },
+  "packages": {
+    "torch": {
+      "distribution": "torch",
+      "import_name": "torch",
+      "version": "2.11.0+cu130",
+      "import_ok": true,
+      "error": null,
+      "module_version": "2.11.0+cu130",
+      "module_file": "/opt/glaucotrust-py312/lib/python3.12/site-packages/torch/__init__.py"
+    },
+    "torchvision": {
+      "distribution": "torchvision",
+      "import_name": "torchvision",
+      "version": "0.26.0+cu130",
+      "import_ok": true,
+      "error": null,
+      "module_version": "0.26.0+cu130",
+      "module_file": "/opt/glaucotrust-py312/lib/python3.12/site-packages/torchvision/__init__.py"
+    },
+    "timm": {
+      "distribution": "timm",
+      "import_name": "timm",
+      "version": "1.0.32",
+      "import_ok": true,
+      "error": null,
+      "module_version": "1.0.32",
+      "module_file": "/opt/glaucotrust-py312/lib/python3.12/site-packages/timm/__init__.py"
+    },
+    "segmentation-models-pytorch": {
+      "distribution": "segmentation-models-pytorch",
+      "import_name": "segmentation_models_pytorch",
+      "version": "0.6.0",
+      "import_ok": true,
+      "error": null,
+      "module_version": "0.6.0",
+      "module_file": "/opt/glaucotrust-py312/lib/python3.12/site-packages/segmentation_models_pytorch/__init__.py"
+    },
+    "OpenCV (headless)": {
+      "distribution": "opencv-python-headless",
+      "import_name": "cv2",
+      "version": "5.1.0.95",
+      "import_ok": true,
+      "error": null,
+      "module_version": "5.1.0",
+      "module_file": "/opt/glaucotrust-py312/lib/python3.12/site-packages/cv2/__init__.py"
+    },
+    "Pillow": {
+      "distribution": "pillow",
+      "import_name": "PIL",
+      "version": "13.0.0",
+      "import_ok": true,
+      "error": null,
+      "module_version": "13.0.0",
+      "module_file": "/opt/glaucotrust-py312/lib/python3.12/site-packages/PIL/__init__.py"
+    },
+    "NumPy": {
+      "distribution": "numpy",
+      "import_name": "numpy",
+      "version": "2.5.5",
+      "import_ok": true,
+      "error": null,
+      "module_version": "2.5.5",
+      "module_file": "/opt/glaucotrust-py312/lib/python3.12/site-packages/numpy/__init__.py"
+    },
+    "scikit-learn": {
+      "distribution": "scikit-learn",
+      "import_name": "sklearn",
+      "version": "1.10.0",
+      "import_ok": true,
+      "error": null,
+      "module_version": "1.10.0",
+      "module_file": "/opt/glaucotrust-py312/lib/python3.12/site-packages/sklearn/__init__.py"
+    },
+    "imagehash": {
+      "distribution": "imagehash",
+      "import_name": "imagehash",
+      "version": "5.0.3",
+      "import_ok": true,
+      "error": null,
+      "module_version": "5.0.3",
+      "module_file": "/opt/glaucotrust-py312/lib/python3.12/site-packages/imagehash/__init__.py"
+    },
+    "safetensors": {
+      "distribution": "safetensors",
+      "import_name": "safetensors",
+      "version": "0.8.0",
+      "import_ok": true,
+      "error": null,
+      "module_version": "0.8.0",
+      "module_file": "/opt/glaucotrust-py312/lib/python3.12/site-packages/safetensors/__init__.py"
+    },
+    "pydantic": {
+      "distribution": "pydantic",
+      "import_name": "pydantic",
+      "version": "2.14.4",
+      "import_ok": true,
+      "error": null,
+      "module_version": "2.14.4",
+      "module_file": "/opt/glaucotrust-py312/lib/python3.12/site-packages/pydantic/__init__.py"
+    },
+    "Flask": {
+      "distribution": "flask",
+      "import_name": "flask",
+      "version": "3.1.3",
+      "import_ok": true,
+      "error": null,
+      "module_version": "3.1.3",
+      "module_file": "/opt/glaucotrust-py312/lib/python3.12/site-packages/flask/__init__.py"
+    },
+    "pytorch-grad-cam": {
+      "distribution": "grad-cam",
+      "import_name": "pytorch_grad_cam",
+      "version": "1.5.7",
+      "import_ok": true,
+      "error": null,
+      "module_version": null,
+      "module_file": "/opt/glaucotrust-py312/lib/python3.12/site-packages/pytorch_grad_cam/__init__.py"
+    },
+    "pytest": {
+      "distribution": "pytest",
+      "import_name": "pytest",
+      "version": "9.2.0",
+      "import_ok": true,
+      "error": null,
+      "module_version": "9.2.0",
+      "module_file": "/opt/glaucotrust-py312/lib/python3.12/site-packages/pytest/__init__.py"
+    },
+    "ruff": {
+      "distribution": "ruff",
+      "import_name": null,
+      "version": "0.17.8",
+      "import_ok": true,
+      "error": null,
+      "cli_version": "ruff 0.17.8"
+    }
+  },
+  "smoke_tests": {
+    "cv2_preprocessing_and_imagehash": {
+      "ok": true,
+      "detail": "numpy=2.5.5, cv2=5.1.0, lap_var=864.94, png_roundtrip=(64, 64, 3), phash=9e75619686d99865, gui_flags=['GUI:                           NONE']"
+    },
+    "gradcam_end_to_end_cuda": {
+      "ok": true,
+      "detail": "device=cuda:0, cam_shape=(64, 64), overlay=(64, 64, 3)/uint8"
+    },
+    "safetensors_roundtrip": {
+      "ok": true,
+      "detail": "save/load round-trip identical"
+    },
+    "sklearn_smoke": {
+      "ok": true,
+      "detail": "LogReg classes=[0, 1, 2]"
+    },
+    "pydantic_flask_smoke": {
+      "ok": true,
+      "detail": "Flask test_client + Pydantic v2 OK"
+    },
+    "pytest_cli": {
+      "ok": true,
+      "detail": "pytest 9.2.0"
+    }
+  },
+  "gpu": {
+    "torch_version": "2.11.0+cu130",
+    "torchvision_version": "0.26.0+cu130",
+    "torch_cuda_build": "13.0",
+    "cudnn_version": 91900,
+    "cuda_available": true,
+    "device_count": 2,
+    "devices": [
+      {
+        "index": 0,
+        "name": "Tesla T4",
+        "compute_capability": "7.5",
+        "total_memory_gib": 14.56,
+        "total_memory_bytes": 15636037632,
+        "multi_processor_count": 40
+      },
+      {
+        "index": 1,
+        "name": "Tesla T4",
+        "compute_capability": "7.5",
+        "total_memory_gib": 14.56,
+        "total_memory_bytes": 15636037632,
+        "multi_processor_count": 40
+      }
+    ],
+    "compute_tests": {
+      "device_tested": "Tesla T4",
+      "matmul_4096_fp32_shape": [
+        4096,
+        4096
+      ],
+      "matmul_4096_fp32_ms": 48.85,
+      "conv2d_amp_fp16_loss": 0.341133,
+      "conv2d_amp_fp16_ms": 90.03,
+      "torchvision_cuda_nms_keep": [
+        0
+      ],
+      "cuda_finite": true,
+      "peak_memory_allocated_gib": 0.325,
+      "peak_memory_reserved_gib": 0.369
+    }
+  },
+  "all_runtime_checks_passed": true,
+  "uv_pip_check_exit_code": 0,
+  "uv_pip_check_output": "Using Python 3.12.15 environment at: /opt/glaucotrust-py312\nChecked 103 packages in 1ms\nAll installed packages are compatible",
+  "base_python_check": {
+    "/usr/bin/python3": "Python 3.13.16"
+  },
+  "kernelspec": {
+    "path": "/root/.local/share/jupyter/kernels/glaucotrust-py312/kernel.json",
+    "contents": {
+      "argv": [
+        "/opt/glaucotrust-py312/bin/python",
+        "-Xfrozen_modules=off",
+        "-m",
+        "ipykernel_launcher",
+        "-f",
+        "{connection_file}"
+      ],
+      "display_name": "Python 3.12 (GlaucoTrust uv)",
+      "language": "python",
+      "metadata": {
+        "debugger": true,
+        "supported_encryption": [
+          "curve"
+        ]
+      },
+      "kernel_protocol_version": "5.5"
+    }
+  }
+}

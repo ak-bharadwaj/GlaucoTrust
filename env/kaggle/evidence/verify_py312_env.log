@@ -1,0 +1,80 @@
+=== OpenCV Distribution Check ===
+{
+  "opencv-python": null,
+  "opencv-python-headless": "5.1.0.95",
+  "opencv-contrib-python": null,
+  "opencv-contrib-python-headless": null,
+  "headless_only_ok": true
+}
+
+=== Package Imports & Exact Versions ===
+  [OK] torch                        dist=torch==2.11.0+cu130 import=torch err=None
+  [OK] torchvision                  dist=torchvision==0.26.0+cu130 import=torchvision err=None
+  [OK] timm                         dist=timm==1.0.32 import=timm err=None
+  [OK] segmentation-models-pytorch  dist=segmentation-models-pytorch==0.6.0 import=segmentation_models_pytorch err=None
+  [OK] OpenCV (headless)            dist=opencv-python-headless==5.1.0.95 import=cv2 err=None
+  [OK] Pillow                       dist=pillow==13.0.0 import=PIL err=None
+  [OK] NumPy                        dist=numpy==2.5.5 import=numpy err=None
+  [OK] scikit-learn                 dist=scikit-learn==1.10.0 import=sklearn err=None
+  [OK] imagehash                    dist=imagehash==5.0.3 import=imagehash err=None
+  [OK] safetensors                  dist=safetensors==0.8.0 import=safetensors err=None
+  [OK] pydantic                     dist=pydantic==2.14.4 import=pydantic err=None
+  [OK] Flask                        dist=flask==3.1.3 import=flask err=None
+  [OK] pytorch-grad-cam             dist=grad-cam==1.5.7 import=pytorch_grad_cam err=None
+  [OK] pytest                       dist=pytest==9.2.0 import=pytest err=None
+  [OK] ruff                         dist=ruff==0.17.8 import=None err=None
+
+=== Lightweight Compatibility Smoke Tests (No Training / No Downloads) ===
+  [OK] cv2_preprocessing_and_imagehash: numpy=2.5.5, cv2=5.1.0, lap_var=864.94, png_roundtrip=(64, 64, 3), phash=9e75619686d99865, gui_flags=['GUI:                           NONE']
+  [OK] gradcam_end_to_end_cuda: device=cuda:0, cam_shape=(64, 64), overlay=(64, 64, 3)/uint8
+  [OK] safetensors_roundtrip: save/load round-trip identical
+  [OK] sklearn_smoke: LogReg classes=[0, 1, 2]
+  [OK] pydantic_flask_smoke: Flask test_client + Pydantic v2 OK
+  [OK] pytest_cli: pytest 9.2.0
+
+=== GPU & CUDA Verification ===
+{
+  "torch_version": "2.11.0+cu130",
+  "torchvision_version": "0.26.0+cu130",
+  "torch_cuda_build": "13.0",
+  "cudnn_version": 91900,
+  "cuda_available": true,
+  "device_count": 2,
+  "devices": [
+    {
+      "index": 0,
+      "name": "Tesla T4",
+      "compute_capability": "7.5",
+      "total_memory_gib": 14.56,
+      "total_memory_bytes": 15636037632,
+      "multi_processor_count": 40
+    },
+    {
+      "index": 1,
+      "name": "Tesla T4",
+      "compute_capability": "7.5",
+      "total_memory_gib": 14.56,
+      "total_memory_bytes": 15636037632,
+      "multi_processor_count": 40
+    }
+  ],
+  "compute_tests": {
+    "device_tested": "Tesla T4",
+    "matmul_4096_fp32_shape": [
+      4096,
+      4096
+    ],
+    "matmul_4096_fp32_ms": 48.85,
+    "conv2d_amp_fp16_loss": 0.341133,
+    "conv2d_amp_fp16_ms": 90.03,
+    "torchvision_cuda_nms_keep": [
+      0
+    ],
+    "cuda_finite": true,
+    "peak_memory_allocated_gib": 0.325,
+    "peak_memory_reserved_gib": 0.369
+  }
+}
+
+Verification JSON written to: /kaggle/working/env_verification_py312.json
+ALL RUNTIME CHECKS PASSED: True
