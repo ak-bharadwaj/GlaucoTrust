@@ -8,3 +8,7 @@
 *.json text eol=lf
 *.txt text eol=lf
 *.ipynb text eol=lf
+
+# Preserve raw evidence files byte-for-byte (no EOL normalization or text conversion)
+env/kaggle/evidence/** -text !eol
+
