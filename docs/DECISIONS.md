@@ -1,0 +1,167 @@
+# GlaucoTrust — Decision Register (`docs/DECISIONS.md`)
+
+- **Date recorded:** `2026-12-21`
+- **Workspace:** `D:\GlaucoTrust` (`branch: main`)
+- **Governance authority:** `docs/GlaucoTrust Master Plan.md` (dated `03 December 2026`). Per Master Plan §2 Rule 10, this register records formally approved human decisions, clarifications, deviations, conditions, and deferred items.
+- **Authorization scope:** **Decision recording ONLY.** Does **not** approve dataset licences (`D1` remains **`BLOCKED`**), does **not** authorize dataset downloads, and does **not** authorize starting WP0 or WP1. Separate written human authorization is required to begin WP0.
+
+---
+
+## Status Summary Table (D1–D15)
+
+| ID | Title | Status | Master Plan Ref | Deviation / Clarification | Remaining Condition / Deferred Action |
+|---|---|---|---|---|---|
+| **D1** | Official dataset licences & permitted sources | **`BLOCKED`** | §2 Rule 8, §4 | None | **Human must verify PAPILA, REFUGE1, G1020 official terms & place approved data in `data/raw/`** |
+| **D2** | REFUGE1 only (REFUGE2 excluded) | **`APPROVED — CONDITIONAL`** | §4, §5.1, §10 | Clarifies REFUGE release | **Conditional on D1** (REFUGE1 terms/masks/patient-ID check); REFUGE2 excluded |
+| **D3** | 60 GPU-h threshold & Kaggle quota | **`APPROVED — CONDITIONAL`** | §6, §9 | None (preserves §6 rule) | **Kaggle 6 h API vs 30 h UI discrepancy unresolved**; do not reduce runs without WP0 benchmark evidence |
+| **D4** | No PAPILA-informed tuning or retries at G1/G3 | **`APPROVED`** | §2 Rule 4, §9 (G1, G3) | **Explicit approved deviation/resolution:** enforces §2 Rule 4 over §9 G1/G3 retry wording | Enforced at G1 and G3; bug fixes / external-val-only only |
+| **D5** | Point vCDR = TTA mean of valid samples | **`APPROVED`** | §1, §5.2, §5.3, §6 | Clarifies §1 *"single vCDR"* wording to match §5.3 | Report B0 anatomy availability & evaluation coverage in WP7 |
+| **D6** | WP0 EfficientNet-B0 classifier benchmark | **`APPROVED`** | §5.1, §6, §9 | Specifies underspecified benchmark protocol | FP32 primary; AMP optional comparison only; executed in WP0 after D1 |
+| **D7** | WP0 minimal file scope | **`APPROVED`** | §2 Rule 2, §8, §9 | Clarifies WP0 vs WP1 sequencing | Only `scripts/audit.py`, `tests/unit/test_audit.py`, `reports/WP0.md` in WP0; full repo/CI in WP1 |
+| **D8** | SHA-256 in WP0; `pHash` deferred to WP2 | **`APPROVED`** | §4, §9 | Aligns with Master Plan §9 (deviates from Playbook WP0 Task 4) | SHA-256 in WP0; 64-bit `pHash` (`Hamming ≤ 6`) deferred to WP2 |
+| **D9** | API `422` vs `rejected_quality` distinction | **`APPROVED — PARTIAL`** | §5.4, §7 | None for upload API | **Offline evaluation metric treatment remains PENDING — must be resolved before WP1** |
+| **D10** | Classifier training defaults | **`APPROVED — PARTIAL`** | §5.1, §6, §9 | Specifies underspecified defaults (`5+40`, `wd=1e-4`, `N/(3n_c)`, seed `42`) | **AMP requires separate explicit human approval** |
+| **D11** | Localiser & segmenter defaults | **`APPROVED — PARTIAL`** | §5.1 | Specifies Dice+BCE, padding, interp, split, annotation logging | **Final missing/empty/corrupt annotation edge-case rules must be recorded before WP3** |
+| **D12** | TTA & vCDR mathematical edge cases | **`APPROVED`** | §5.2 | Locks `ddof=0`, linear q, inclusive extent, black fill, bilinear prob warp, `0.5` | Implemented & hashed in WP6 (`n_valid >= 13/16`) |
+| **D13** | Calibration, ECE, C1 shuffle & R2 order | **`APPROVED`** | §5.3, §6 | Specifies NLL scalar $T$, equal-width ECE, patient-level C1, raw R2 | Implemented in WP7 / WP8 |
+| **D14** | `evaluate_outer.py` & localisation-failure response | **`APPROVED — PARTIAL`** | §2 Rule 5, §4, §7, §9 | **Explicit approved refinement:** separate top-level referral structure when `prediction` is `null` | `evaluate_outer.py` assigned to WP4; **final API schema must be approved before WP1 contract tests** |
+| **D15** | Schedule slippage & report status labels | **`APPROVED`** | §9, §11 | Logs schedule slip without altering §9 dates; adds `BLOCKED`/`NOT RUN` (Playbook §3.E) | Apply in WP0+ reports; re-baseline dates after D3 |
+
+---
+
+## Detailed Decision Entries (D1–D15)
+
+### D1 — Official Dataset Licences & Permitted Sources
+- **Status:** **`BLOCKED`** *(NOT approved; external verification and human action required)*
+- **Master Plan reference:** §2 Rule 8, §4 (*"If academic use is not permitted, stop the project and re-scope"* / *"If only one of REFUGE or G1020 is usable, train on that one and record it. If neither, stop"*).
+- **Evidence:** `reports/DATASET_PERMISSION_AUDIT.md`, `PMC9184612` & `PMC11024128` XML, Figshare REST API v2 (`10.6084/m9.figshare.14798004` v1 & v2 returned `license: null`), `refuge.grand-challenge.org/Rules/` (`HTTP 200`, `/Download/` `403`), `arXiv:2006.09158` (zero licence declarations; `dfki.uni-kl.de/g1020` `404`, `dfki.de/SDS-Info/G1020/` `403`). Owner-provided findings note NLM/UM portal list `GPL 3.0+` metadata for PAPILA and REFUGE1 FAQ permits publication with citation under registration rules.
+- **Decision / Position:** **D1 remains `BLOCKED`.** No dataset permission is assumed or approved. Human must verify official dataset pages, accept any required terms personally, and manually place approved files in `D:\GlaucoTrust\data\raw\`. Third-party mirrors are not accepted as proof of licence.
+- **Remaining required actions:**
+  1. Visually verify PAPILA licence on Figshare HTML and archive `LICENSE`/`README` (resolving `GPL 3.0+` vs API `null`; select `.v1` or `.v2`).
+  2. Log into Grand Challenge (non-anonymous) and record REFUGE1 download-page terms, mask availability, and patient-ID availability.
+  3. Obtain an official DFKI host URL + explicit written licence for G1020, or confirm fallback to REFUGE1 only under §4.
+
+### D2 — REFUGE1 Only (REFUGE2 Excluded)
+- **Status:** **`APPROVED — CONDITIONAL`** *(conditional on D1 verification)*
+- **Master Plan reference:** §4, §5.1, §10.
+- **Evidence:** `arXiv:1910.03667` Table 2 (`Zeiss Visucam 500`, `Canon CR-2`, 1,200 CFPs); `arXiv:2202.08994` §2.2 (REFUGE2 adds `TOPCON TRC-NW400`, same camera as PAPILA `PMC9184612` Table 2, and cites `CC BY-NC-ND` in preprint).
+- **Rationale:** Matches Master Plan cited paper, avoids inferring REFUGE2 permission from its preprint, avoids `-ND` derivative restrictions, and preserves cross-camera zero-shot evaluation on PAPILA.
+- **Decision:** Use **REFUGE1 only**, strictly conditional on **D1**. **REFUGE2 is excluded.**
+- **Conditions / deferred actions:** Disclose image-level 15% validation split if REFUGE1 lacks patient IDs (verify in WP0/WP2 after D1 download).
+
+### D3 — 60 GPU-Hour Compute Threshold & Kaggle Quota
+- **Status:** **`APPROVED — CONDITIONAL`** *(quota discrepancy unresolved)*
+- **Master Plan reference:** §6 (lines 119–120), §9 (WP0 pass criterion).
+- **Evidence:** `env/kaggle/evidence/kaggle_quota_v2_after.json` (`totalTimeAllowed: "21600s"` = `6.000 h`, `timeUsed: "1157.838491.0s"`, remaining `20442.161509s` = `5.678 h`, refresh `2026-12-26T00:00:00.000Z`, `isPayToScaleEnabled: false`) vs previously observed 30 h weekly UI quota.
+- **Rationale:** Avoids prematurely weakening statistical power (`135 → 90` runs) before measured benchmark data exists.
+- **Decision:** **Preserve the 60 GPU-hour experiment threshold.** Do **not** reduce experiment runs without measured WP0 benchmark evidence.
+- **Conditions / deferred actions:** Human must check Kaggle UI **Settings → Quotas** and **Active Events** (and stop any idle interactive GPU session). Apply the 60 GPU-h rule only after WP0 D6 benchmark executes.
+
+### D4 — No PAPILA-Informed Tuning or Retries at G1 / G3
+- **Status:** **`APPROVED`** *(explicit approved deviation/resolution of §9 vs §2 Rule 4)*
+- **Master Plan reference:** §2 Rule 4 (*"PAPILA images and masks never train or tune the localiser or segmenter"*) vs §9 G1 (*"one retry, disclosed as PAPILA-informed"*) and G3 (*"one disclosed retry"*).
+- **Evidence:** Direct textual conflict flagged in `reports/WP0_READINESS_REPORT.md` and Execution Playbook §4 (WP3) & §6; `reports/PRIOR_ART_REVIEW.md` §3.
+- **Rationale:** Preserves true zero-shot external segmentation evaluation on PAPILA (a key methodological separation from Wundram et al., 2024, which trained its segmenter on its target evaluation set Chákṣu).
+- **Decision:** **No PAPILA-informed model tuning or performance-driven retries at G1 or G3.** Only objective bug fixes (e.g., broken coordinate inversion, preprocessing error, crash) or blind re-training tuned exclusively on external validation sets (REFUGE1 / G1020) are permitted. If G1 fails after verifying no bug → stop. If G3 fails → report anatomy negative and label M1/M2 exploratory.
+- **Deferred actions:** Enforce at G1 and G3 reviewer audits.
+
+### D5 — Point vCDR Definition (B0 and M1)
+- **Status:** **`APPROVED`**
+- **Master Plan reference:** §1 (line 12), §5.2, §5.3 (line 99), §6 (lines 125–128).
+- **Evidence:** §5.3 specifies *"M1 inputs: 3 visual logits + TTA mean vCDR. M2 adds std, q05, q95, valid_rate."* Prior-art caveat (`reports/PRIOR_ART_REVIEW.md` Table 1): deterministic CDR matched/beat probabilistic CDR in Wundram et al.
+- **Rationale:** Cleanly isolates TTA spread features (`std, q05, q95, valid_rate`) in `M2 - M1` without confounding mean denoising with spread.
+- **Decision:** **Point vCDR = TTA mean of valid samples** (available when `valid_rate >= 0.80`, i.e., `n_valid >= 13/16`; otherwise `null`, never `0`).
+- **Conditions / deferred actions:** Explicitly report **B0 anatomy availability and evaluation coverage** (available vs `null`/failed-localisation counts & rates) alongside identical-case comparisons in WP7.
+
+### D6 — WP0 EfficientNet-B0 Classifier Benchmark Protocol
+- **Status:** **`APPROVED`**
+- **Master Plan reference:** §5.1, §6 (lines 119–120), §9 (WP0).
+- **Evidence:** Tesla T4 isolated env verified in `env/kaggle/ENVIRONMENT_REPORT.md` v2 (`run_py312.sh`, `Python 3.12.15`, `torch 2.11.0+cu130`).
+- **Rationale:** Matches §6's 135-run classifier scope directly without assuming unverified AMP speedups or early-stopping discounts.
+- **Decision:** Benchmark **only the `timm` `efficientnet_b0` classifier** (`384×384`, batch `16`, `~390` train images = 4/5 of 488, 1 Tesla T4 via `env/kaggle/run_py312.sh`) for the 60 GPU-hour decision. **FP32 is primary; AMP (FP16) is a separate optional comparison only.** Time 1 head-only epoch (`t_head`) + 1 full-layer epoch (`t_full`), including data loading, augmentations, and peak VRAM. Conservative projection: **`135 × (5 × t_head + 40 × t_full)`** seconds ÷ 3600.
+- **Deferred actions:** Execute only during authorized WP0 after D1 datasets are available.
+
+### D7 — WP0 Minimal Scope
+- **Status:** **`APPROVED`**
+- **Master Plan reference:** §2 Rule 2, §8, §9 (lines 211, 215, 217).
+- **Evidence:** Repo currently contains `docs/`, `env/kaggle/`, `data/`, `reports/` without `pyproject.toml`, `src/`, `scripts/`, or `tests/`.
+- **Rationale:** Satisfies §2 Rule 2 and §9 WP0 test/`ruff`/report requirements without pulling WP1 work ahead of G0.
+- **Decision:** WP0 minimal scope is **`scripts/audit.py`**, **`tests/unit/test_audit.py`** (synthetic unit fixtures only; never placed in `reports/`), and **`reports/WP0.md`**. Run `pytest` and `ruff` in the verified Python 3.12 environment. Defer `pyproject.toml`, `src/glaucotrust/`, stub API, and CI to WP1.
+- **Deferred actions:** Full repo scaffolding and CI deferred to WP1.
+
+### D8 — SHA-256 in WP0; `pHash` Deferred to WP2
+- **Status:** **`APPROVED`** *(follows Master Plan §9; explicit alignment note vs Playbook WP0 Task 4)*
+- **Master Plan reference:** §4 (line 59), §9 (WP0 `checksums`; WP2 `duplicates`).
+- **Evidence:** Playbook §4 WP0 Task 4 places `pHash` in WP0, whereas sole-authority Master Plan §9 places `checksums` in WP0 and `duplicates` in WP2.
+- **Rationale:** Preserves Master Plan §9 sequencing strictly as sole technical authority.
+- **Decision:** Compute **SHA-256 checksums in WP0** (`scripts/audit.py`); **defer 64-bit `pHash` (`Hamming ≤ 6`) duplicate detection** and human review flagging to **WP2** (`scripts/make_splits.py`).
+- **Deferred actions:** `pHash` duplicate check & human disposition deferred to WP2.
+
+### D9 — API `422` vs `rejected_quality` & Offline Rejection Accounting
+- **Status:** **`APPROVED — PARTIAL`** *(offline evaluation metric treatment remains PENDING before WP1)*
+- **Master Plan reference:** §5.4 (lines 108–109), §7 (lines 154, 158, 162).
+- **Evidence:** Master Plan line 162 reconciles upload API only (`422 BAD_DIMENSIONS` for `< 512 px` / `> 25 MP`; `200 rejected_quality` for near-black/near-white).
+- **Rationale:** Preserves §7 API contract verbatim while preventing silent sample dropping offline.
+- **Decision:** **Approve upload API distinction** (`422 BAD_DIMENSIONS` vs `200 rejected_quality`).
+- **Conditions / deferred actions:** **Offline evaluation metric treatment remains PENDING and must be formally documented and approved before WP1.**
+
+### D10 — Classifier Training Defaults
+- **Status:** **`APPROVED — PARTIAL`** *(AMP requires separate approval)*
+- **Master Plan reference:** §5.1 (lines 79–80), §6, §9 (WP4).
+- **Evidence:** §5.1 omits epoch inclusion (`5+40` vs `40`), patience start, `weight_decay`, LR scheduler, class-weight formula, inner-fold aggregation, AMP, and WP4 rerun definition.
+- **Rationale:** Locks deterministic, reproducible defaults aligned with §5.1 localiser/segmenter `weight_decay=1e-4`.
+- **Decision:** Adopt proposed classifier defaults: `5` head-only epochs (`lr=1e-3`) + up to `40` unfrozen epochs (`patience=8` starting after unfreezing); AdamW `weight_decay=1e-4`; constant LR (no scheduler); training-fold balanced class weights `N / (3 × n_c)`; select LR `{1e-4, 3e-5}` by highest mean inner macro-F1 across 4 inner folds; training seed `42` fixed across split seeds; WP4 *"rerun difference"* = re-running one fixed outer fold with seed `42` to measure numerical reproducibility delta.
+- **Conditions / deferred actions:** **AMP (FP16) is NOT approved — FP32 is default; AMP requires separate written human approval** (after reviewing D6 comparison).
+
+### D11 — Localiser & Segmenter Defaults
+- **Status:** **`APPROVED — PARTIAL`** *(final edge-case rules due before WP3)*
+- **Master Plan reference:** §5.1 (lines 75–78).
+- **Evidence:** §5.1 omits loss weighting, reduction, $\epsilon$, padding colour, interpolation modes, val split stratification, and missing/corrupt mask handling.
+- **Rationale:** Guarantees identical training/serving geometry and transparent external dataset exclusions.
+- **Decision:** Adopt proposed segmentation defaults: `0.5 × soft_Dice + 0.5 × BCE` (per-image Dice, $\epsilon = 10^{-6}$); black (`0`) letterbox padding; bilinear resize for RGB, nearest-neighbour for binary masks; dataset-stratified 15% external validation split (patient-grouped where IDs exist, disclosed if image-level). Preserve **explicit handling of missing, empty, and corrupt annotations** (log in manifest `exclude_reason`; never silently drop or substitute zeros; report excluded counts).
+- **Conditions / deferred actions:** **Final missing/empty/corrupt annotation edge-case rules must be recorded before WP3.**
+
+### D12 — TTA & vCDR Mathematical Edge Cases
+- **Status:** **`APPROVED`**
+- **Master Plan reference:** §5.2 (lines 84–94).
+- **Evidence:** §5.2 omits `ddof`, quantile method, extent inclusivity, border fill, inverse-warp method, and gamma colour space.
+- **Rationale:** Ensures deterministic feature hashing and exact independent-reviewer reproducibility in WP6.
+- **Decision:**
+  - Population standard deviation: **`ddof=0`** over valid samples.
+  - Quantiles (`q05`, `q95`): **linear interpolation** (NumPy default `method="linear"`).
+  - Vertical extent: **inclusive** (`y_max - y_min + 1`).
+  - Rotation border fill: **constant black (`0`)**.
+  - Inverse warping: **bilinear warping on continuous probability maps**, then **threshold at `0.5`** before largest-component/outside-check/clipping per §5.2.
+  - Gamma (`0.9, 1.1`): applied in `[0, 1]` RGB prior to ImageNet normalization.
+  - Availability: `valid_rate = n_valid / 16 >= 0.80` (i.e., `n_valid >= 13`); otherwise `null` (never zero).
+- **Deferred actions:** Implemented and tested in WP6 (`tests/unit/test_anatomy.py`).
+
+### D13 — Calibration, ECE, C1 Shuffling & R2 Corruption Order
+- **Status:** **`APPROVED`**
+- **Master Plan reference:** §5.3 (lines 98–104), §6 (lines 129–137).
+- **Evidence:** §5.3 and §6 omit optimizer/bounds for temperature scaling, ECE binning scheme, C1 permutation unit, and R2 ordering relative to quality gate.
+- **Rationale:** Ensures leak-free negative control (C1), reproducible calibration, and realistic end-to-end robustness evaluation.
+- **Decision:**
+  - Temperature scaling: **bounded scalar optimization** ($T \in [0.05, 10.0]$, e.g., `scipy.optimize.minimize_scalar`) minimizing **inner-OOF NLL**, separately for fusion and visual-only paths.
+  - ECE: **10 equal-width bins** over `[0, 1]`.
+  - C1 control (20 permutations): **patient-level paired-eye shuffling** (preserving each patient's OD/OS pair together; shuffling valid-anatomy patients separately in train and test; leaving `null`-anatomy rows on visual-only fallback).
+  - R2 robustness: apply corruptions to **raw images before quality gate** and localiser; report reject/forced-referral rates and all-eye metrics (failed localisations counted as errors).
+- **Deferred actions:** Implemented in WP7 (C1) and WP8 (calibration, ECE, R2).
+
+### D14 — `evaluate_outer.py` Placement & Response Schema
+- **Status:** **`APPROVED — PARTIAL`** *(explicit approved refinement of §7 response shape; final API schema must be approved before WP1 contract testing)*
+- **Master Plan reference:** §2 Rule 5 (line 25), §4 (lines 55–57), §7 (lines 153–154, 166–173, 191), §9.
+- **Evidence:** `evaluate_outer.py` omitted from §9 table; §7 line 153 (*"prediction null, referred"*) conflicts with lines 168–169 (nesting `review_status`/`review_reasons` inside `prediction`).
+- **Rationale:** Ensures Rule 5 append-only `reports/test_ledger.csv` logging is explicitly owned and prevents dropping referral information when `prediction` is `null`.
+- **Decision:**
+  - Assign **`scripts/evaluate_outer.py`** to **WP4** (unit-tested for append-only ledger integrity).
+  - Localisation failure returns **`"prediction": null`** plus a **separate top-level referral field** (preserving `review_status` and `review_reasons`).
+- **Conditions / deferred actions:** **Final complete API schema** (exact top-level referral field name, manifest `role`/`dataset_version` enums, PNG artifact format, and `policy.yaml` schema) **must be approved before WP1 contract testing.**
+
+### D15 — Schedule Slippage & Report Status Labels
+- **Status:** **`APPROVED`**
+- **Master Plan reference:** §9 (lines 215–229), §11 (line 248); Playbook §2 Rule 3, §3.E, §6.
+- **Evidence:** Current date `2026-12-21` is past Master Plan WP0 (`7–13 Dec`) and WP1/WP2 (`14–20 Dec`).
+- **Rationale:** Transparent reporting without silently editing Master Plan dates or mislabelling blocked/unrun items as `FAIL`.
+- **Decision:** **Record schedule slippage explicitly** as a deviation in `reports/WP0.md` and subsequent reports (Master Plan dates left untouched until re-baselined after D3). **Use `PASS / FAIL / BLOCKED / NOT RUN` status labels** in all WP reports.
+- **Deferred actions:** Re-baseline milestone dates after D3 quota verification.
