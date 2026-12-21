@@ -24,7 +24,7 @@ import re
 import xml.etree.ElementTree as ET
 import zipfile
 from dataclasses import asdict, dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -157,9 +157,14 @@ def read_xlsx_rows(path: Path) -> list[dict[str, str]]:
         for row in sroot.findall(".//main:sheetData/main:row", _XLSX_NS):
             cells: dict[int, str] = {}
             max_col = -1
+            next_col = 0
             for c in row.findall("main:c", _XLSX_NS):
-                ref = c.attrib.get("r", "A1")
-                col_idx = _col_letters_to_index(ref)
+                ref = c.attrib.get("r")
+                if ref:
+                    col_idx = _col_letters_to_index(ref)
+                else:
+                    col_idx = next_col
+                next_col = col_idx + 1
                 max_col = max(max_col, col_idx)
                 ctype = c.attrib.get("t")
                 v_el = c.find("main:v", _XLSX_NS)
@@ -194,36 +199,60 @@ def read_tabular_rows(path: Path) -> list[dict[str, str]]:
     delimiter = "\t" if suf == ".tsv" else ","
     with path.open("r", encoding="utf-8-sig", newline="") as fh:
         reader = csv.DictReader(fh, delimiter=delimiter)
-        return [{(k or "").strip(): (v or "").strip() for k, v in row.items()} for row in reader]
+        parsed: list[dict[str, str]] = []
+        for row in reader:
+            cleaned: dict[str, str] = {}
+            for k, v in row.items():
+                if k is None:
+                    continue
+                val = ",".join(str(x) for x in v) if isinstance(v, list) else (v or "")
+                cleaned[k.strip()] = val.strip()
+            parsed.append(cleaned)
+        return parsed
+
+
+def _norm_header(name: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "_", name.strip().lower()).strip("_")
 
 
 def _pick_column(headers: list[str], candidates: tuple[str, ...]) -> str | None:
-    low_map = {h.lower(): h for h in headers}
+    low_map = {h.strip().lower(): h for h in headers}
     for cand in candidates:
         if cand in low_map:
             return low_map[cand]
+    norm_map = {_norm_header(h): h for h in headers if _norm_header(h)}
+    for cand in candidates:
+        nc = _norm_header(cand)
+        if nc and nc in norm_map:
+            return norm_map[nc]
     for h in headers:
-        hl = h.lower()
-        if any(cand in hl for cand in candidates):
-            return h
+        tokens = set(re.split(r"[^a-z0-9]+", h.strip().lower()))
+        tokens.discard("")
+        for cand in candidates:
+            ctoks = [t for t in re.split(r"[^a-z0-9]+", cand.lower()) if t]
+            if ctoks and all(t in tokens for t in ctoks):
+                return h
     return None
 
 
 def _normalize_patient_id(raw_pid: str) -> str:
     txt = str(raw_pid).strip()
-    m = re.search(r"(\d+)", txt)
-    if txt.upper().startswith("RET") and m:
+    core = txt.lstrip("#").strip()
+    m = re.search(r"(\d+)", core)
+    if core.upper().startswith("RET") and m:
         return f"RET{int(m.group(1)):03d}"
-    if m and txt.lstrip("#").isdigit():
-        return f"RET{int(m.group(1)):03d}"
+    if re.fullmatch(r"\d+(?:\.0+)?", core):
+        return f"RET{int(core.split('.', 1)[0]):03d}"
     return txt.upper()
 
 
 def _infer_eye_from_filename(name: str) -> str | None:
-    low = name.lower()
-    if "od" in low:
+    tokens = set(re.split(r"[^a-z0-9]+", Path(name).stem.lower()))
+    has_od = "od" in tokens
+    has_os = "os" in tokens
+    if has_od and not has_os:
         return "OD"
-    if "os" in low:
+    if has_os and not has_od:
         return "OS"
     return None
 
@@ -263,6 +292,8 @@ def parse_clinical_records(
             raw_diag = row.get(diag_col, "").strip()
             if not raw_id and not raw_diag:
                 continue
+            if not raw_id:
+                errors.append(f"{cf.name} row {row_idx}: Missing patient ID")
             eye = (row.get(eye_col, "").strip().upper() if eye_col else None) or inferred_eye or ""
             # Explicitly emit ONLY non-clinical identifiers and raw/mapped labels.
             rec: dict[str, str] = {
@@ -341,26 +372,43 @@ def validate_manifest_file(manifest_path: Path) -> CheckResult:
             detail=f"Manifest not present at {manifest_path} (scheduled for WP2).",
         )
 
-    rows = read_tabular_rows(manifest_path)
-    with manifest_path.open("r", encoding="utf-8-sig", newline="") as fh:
-        headers = list(csv.DictReader(fh).fieldnames or [])
-    header_list = [h.strip() for h in headers]
+    try:
+        rows = read_tabular_rows(manifest_path)
+        suf = manifest_path.suffix.lower()
+        if suf == ".xlsx":
+            header_list = list(rows[0].keys()) if rows else []
+        else:
+            delimiter = "\t" if suf == ".tsv" else ","
+            with manifest_path.open("r", encoding="utf-8-sig", newline="") as fh:
+                first_row = next(csv.reader(fh, delimiter=delimiter), [])
+            header_list = [h.strip() for h in first_row]
+    except Exception as exc:  # noqa: BLE001
+        return CheckResult(
+            name="manifest_structure",
+            status="FAIL",
+            detail=f"Unreadable manifest file {manifest_path}: {type(exc).__name__}: {exc}",
+        )
 
     expected = list(MANIFEST_COLUMNS)
+    duplicate_cols = sorted({c for c in header_list if header_list.count(c) > 1})
     missing_cols = [c for c in expected if c not in header_list]
     extra_cols = [c for c in header_list if c not in expected]
     order_ok = header_list == expected
 
     seen_ids: set[str] = set()
     dup_ids: list[str] = []
+    missing_ids: list[int] = []
     seen_pairs: set[tuple[str, str]] = set()
     dup_pairs: list[str] = []
     bad_labels: list[str] = []
     for idx, row in enumerate(rows, start=2):
         iid = row.get("image_id", "").strip()
-        if iid in seen_ids:
+        if not iid:
+            missing_ids.append(idx)
+        elif iid in seen_ids:
             dup_ids.append(iid)
-        seen_ids.add(iid)
+        else:
+            seen_ids.add(iid)
         pid = row.get("patient_id", "").strip()
         eye = row.get("eye", "").strip().upper()
         if pid and eye:
@@ -373,12 +421,25 @@ def validate_manifest_file(manifest_path: Path) -> CheckResult:
         if lr:
             try:
                 expected_lm = map_raw_label(lr)
-                if lm and lm != expected_lm:
+                if not lm:
+                    bad_labels.append(f"row {idx}: label_raw={lr} missing label_mapped (expected {expected_lm!r})")
+                elif lm != expected_lm:
                     bad_labels.append(f"row {idx}: label_raw={lr} mapped={lm!r} != {expected_lm!r}")
             except ValueError as exc:
                 bad_labels.append(f"row {idx}: {exc}")
+        elif lm:
+            bad_labels.append(f"row {idx}: label_mapped={lm!r} present without label_raw")
 
-    ok = not missing_cols and not extra_cols and order_ok and not dup_ids and not dup_pairs and not bad_labels
+    ok = (
+        not duplicate_cols
+        and not missing_cols
+        and not extra_cols
+        and order_ok
+        and not missing_ids
+        and not dup_ids
+        and not dup_pairs
+        and not bad_labels
+    )
     return CheckResult(
         name="manifest_structure",
         status="PASS" if ok else "FAIL",
@@ -391,8 +452,10 @@ def validate_manifest_file(manifest_path: Path) -> CheckResult:
             "path": str(manifest_path),
             "row_count": len(rows),
             "order_matches_plan": order_ok,
+            "duplicate_columns": duplicate_cols,
             "missing_columns": missing_cols,
             "extra_columns": extra_cols,
+            "missing_image_id_rows": missing_ids[:25],
             "duplicate_image_ids": sorted(set(dup_ids)),
             "duplicate_patient_eye_pairs": sorted(set(dup_pairs)),
             "label_errors": bad_labels[:25],
@@ -481,8 +544,47 @@ def audit_papila(
             )
         )
 
-    # Image readability & SHA-256 checksums
-    img_files = sorted(p for p in all_files if p.suffix.lower() in IMAGE_EXTS)
+    # Archive-only state (not yet extracted) should report NOT RUN rather than FAIL.
+    extracted_non_zip = [p for p in all_files if p.suffix.lower() != ".zip"]
+    if zip_path.exists() and not extracted_non_zip:
+        checks.append(
+            CheckResult(
+                name="papila_images",
+                status="NOT RUN",
+                detail=f"{PAPILA_V2_ARCHIVE} is present but not yet extracted; image checks deferred.",
+            )
+        )
+        checks.append(
+            CheckResult(
+                name="papila_reconciliation",
+                status="NOT RUN",
+                detail=f"{PAPILA_V2_ARCHIVE} is present but not yet extracted; reconciliation deferred.",
+            )
+        )
+        return checks, details
+
+    # Image readability & SHA-256 checksums — prefer FundusImages/ when present
+    # so plots or assets inside HelpCode/ do not trigger false-positive orphan/contour failures.
+    has_fundus_dir = any(
+        p.is_dir() and p.name.lower() == "fundusimages" for p in papila_dir.rglob("*")
+    )
+    all_images = sorted(p for p in extracted_non_zip if p.suffix.lower() in IMAGE_EXTS)
+    if has_fundus_dir:
+        img_files = [
+            p
+            for p in all_images
+            if any(part.lower() == "fundusimages" for part in p.relative_to(papila_dir).parts[:-1])
+        ]
+        extra_images = [
+            str(p.relative_to(papila_dir)).replace("\\", "/")
+            for p in all_images
+            if p not in img_files
+        ]
+        if extra_images:
+            details["extra_images_outside_fundus_dir"] = extra_images[:25]
+            details["extra_images_outside_fundus_dir_count"] = len(extra_images)
+    else:
+        img_files = all_images
     if img_files:
         readable, corrupt = check_image_readability(img_files)
         img_sha256 = {str(p.relative_to(papila_dir)).replace("\\", "/"): compute_sha256(p) for p in img_files}
@@ -495,7 +597,15 @@ def audit_papila(
                 name="papila_images",
                 status="PASS" if not corrupt else "FAIL",
                 detail=f"Checked {len(img_files)} image(s): {readable} readable, {len(corrupt)} corrupt.",
-                evidence={"total": len(img_files), "readable": readable, "corrupt": corrupt[:25]},
+                evidence={
+                    "total": len(img_files),
+                    "readable": readable,
+                    "corrupt": corrupt[:25],
+                    "scoped_to_fundus_images_dir": has_fundus_dir,
+                    "extra_images_outside_fundus_dir_count": details.get(
+                        "extra_images_outside_fundus_dir_count", 0
+                    ),
+                },
             )
         )
     else:
@@ -509,9 +619,10 @@ def audit_papila(
 
     # Clinical metadata inspection (identity + raw diagnosis only — NO clinical inputs)
     clinical_files = sorted(
-        p for p in all_files
-        if "clinicaldata" in str(p.relative_to(papila_dir)).lower()
+        p for p in extracted_non_zip
+        if any(part.lower() == "clinicaldata" for part in p.relative_to(papila_dir).parts[:-1])
         and p.suffix.lower() in {".csv", ".tsv", ".xlsx"}
+        and not p.name.startswith("~$")
     )
     if not clinical_files:
         checks.append(
@@ -545,8 +656,9 @@ def audit_papila(
     orphan_images = sorted(stem for stem in img_stems if stem not in expected_eye_stems)
 
     contour_files = sorted(
-        p for p in all_files
-        if "expertssegmentations" in str(p.relative_to(papila_dir)).lower() and p.suffix.lower() == ".txt"
+        p for p in extracted_non_zip
+        if any(part.lower() == "expertssegmentations" for part in p.relative_to(papila_dir).parts[:-1])
+        and p.suffix.lower() == ".txt"
     )
     contour_names = {p.name.lower() for p in contour_files}
     missing_contours: list[str] = []
@@ -563,6 +675,7 @@ def audit_papila(
         and pairing["all_paired_ok"]
         and not parse_errors
         and not missing_images
+        and not orphan_images
         and not missing_contours
     )
     details["reconciliation"] = {
@@ -598,9 +711,32 @@ def audit_papila(
     return checks, details
 
 
-def audit_refuge1(refuge_dir: Path) -> tuple[list[CheckResult], dict[str, Any]]:
+def _classify_refuge1_subset(rel_path: Path) -> str:
+    joined = "/".join(part.lower() for part in rel_path.parts[:-1])
+    if any(k in joined for k in ("train", "refuge-training")):
+        return "training"
+    if any(k in joined for k in ("offline", "validation", "val", "test1", "test_1")):
+        return "offline_test"
+    if any(k in joined for k in ("online", "onsite", "test2", "test_2")):
+        return "online_test"
+    if "test" in joined:
+        return "test_unclassified"
+    return "unclassified"
+
+
+def _is_refuge1_mask(rel_path: Path) -> bool:
+    rel_low = str(rel_path).replace("\\", "/").lower()
+    return rel_path.suffix.lower() == ".bmp" or any(
+        k in rel_low for k in ("mask", "annotation", "disc_cup", "disc-cup", "/gt/")
+    )
+
+
+def audit_refuge1(
+    refuge_dir: Path,
+    expected_per_subset: int = EXPECTED_REFUGE1_SUBSET_COUNT,
+) -> tuple[list[CheckResult], dict[str, Any]]:
     checks: list[CheckResult] = []
-    details: dict[str, Any] = {"directory": str(refuge_dir)}
+    details: dict[str, Any] = {"directory": str(refuge_dir), "expected_per_subset": expected_per_subset}
     if not refuge_dir.exists() or not any(p.is_file() for p in refuge_dir.rglob("*")):
         checks.append(
             CheckResult(
@@ -611,30 +747,73 @@ def audit_refuge1(refuge_dir: Path) -> tuple[list[CheckResult], dict[str, Any]]:
         )
         return checks, details
 
+    zips = sorted(p.name for p in refuge_dir.rglob("*.zip") if p.is_file())
     all_files = sorted(p for p in refuge_dir.rglob("*") if p.is_file() and p.suffix.lower() != ".zip")
-    buckets: dict[str, int] = {"training": 0, "offline_test": 0, "online_test": 0, "other": 0}
+    if zips and not all_files:
+        details["archives_present"] = zips
+        checks.append(
+            CheckResult(
+                name="refuge1_presence",
+                status="NOT RUN",
+                detail=f"REFUGE1 archive(s) present ({zips}) but not yet extracted.",
+                evidence=details,
+            )
+        )
+        return checks, details
+
+    fundus_buckets: dict[str, int] = {
+        "training": 0,
+        "offline_test": 0,
+        "online_test": 0,
+        "test_unclassified": 0,
+        "unclassified": 0,
+    }
+    mask_buckets: dict[str, int] = {k: 0 for k in fundus_buckets}
     for p in all_files:
         if p.suffix.lower() not in IMAGE_EXTS:
             continue
-        rel_low = str(p.relative_to(refuge_dir)).lower()
-        if any(k in rel_low for k in ("mask", "annotation", "/gt/", "\\gt\\")) or p.suffix.lower() == ".bmp":
-            continue
-        if "train" in rel_low:
-            buckets["training"] += 1
-        elif any(k in rel_low for k in ("offline", "val", "test1")):
-            buckets["offline_test"] += 1
-        elif any(k in rel_low for k in ("online", "onsite", "test2")):
-            buckets["online_test"] += 1
+        rel = p.relative_to(refuge_dir)
+        subset = _classify_refuge1_subset(rel)
+        if _is_refuge1_mask(rel):
+            mask_buckets[subset] += 1
         else:
-            buckets["other"] += 1
+            fundus_buckets[subset] += 1
 
-    details["fundus_counts_by_subset"] = buckets
-    details["expected_per_subset"] = EXPECTED_REFUGE1_SUBSET_COUNT
+    details["fundus_counts_by_subset"] = fundus_buckets
+    details["mask_counts_by_subset"] = mask_buckets
     checks.append(
         CheckResult(
             name="refuge1_presence",
-            status="PASS" if buckets["training"] > 0 else "FAIL",
-            detail=f"REFUGE1 files present; fundus counts by subset: {buckets}.",
+            status="PASS" if fundus_buckets["training"] > 0 else "FAIL",
+            detail=(
+                f"REFUGE1 files present; fundus counts: {fundus_buckets}; "
+                f"mask counts: {mask_buckets}."
+            ),
+            evidence=details,
+        )
+    )
+    subsets_ok = (
+        fundus_buckets["training"] == expected_per_subset
+        and fundus_buckets["offline_test"] == expected_per_subset
+        and fundus_buckets["online_test"] == expected_per_subset
+        and mask_buckets["training"] == expected_per_subset
+        and fundus_buckets["test_unclassified"] == 0
+        and fundus_buckets["unclassified"] == 0
+    )
+    checks.append(
+        CheckResult(
+            name="refuge1_subset_counts",
+            status="PASS" if subsets_ok else "FAIL",
+            detail=(
+                f"REFUGE1 matches {expected_per_subset}/{expected_per_subset}/{expected_per_subset} "
+                f"with {expected_per_subset} training masks."
+                if subsets_ok
+                else (
+                    f"REFUGE1 subset counts do not match expected "
+                    f"{expected_per_subset}/{expected_per_subset}/{expected_per_subset} + "
+                    f"{expected_per_subset} training masks (got fundus={fundus_buckets}, masks={mask_buckets})."
+                )
+            ),
             evidence=details,
         )
     )
@@ -643,11 +822,15 @@ def audit_refuge1(refuge_dir: Path) -> tuple[list[CheckResult], dict[str, Any]]:
 
 def audit_exclusions(raw_root: Path) -> CheckResult:
     unexpected: dict[str, list[str]] = {}
+    archive_exts = {".zip", ".tar", ".gz", ".tgz", ".rar", ".7z"}
     if raw_root.exists():
-        for token in EXCLUDED_DATASET_TOKENS:
-            hits = [str(p.relative_to(raw_root)) for p in raw_root.iterdir() if token in p.name.lower()]
-            if hits:
-                unexpected[token] = hits
+        for p in sorted(raw_root.rglob("*")):
+            if not (p.is_dir() or p.suffix.lower() in archive_exts):
+                continue
+            low_name = p.name.lower()
+            for token in EXCLUDED_DATASET_TOKENS:
+                if re.search(rf"(?:^|[^a-z0-9]){re.escape(token)}(?:$|[^a-z0-9])", low_name):
+                    unexpected.setdefault(token, []).append(str(p.relative_to(raw_root)).replace("\\", "/"))
     status = "FAIL" if unexpected else "PASS"
     detail = (
         f"Excluded dataset(s) detected under {raw_root}: {unexpected}"
@@ -683,7 +866,7 @@ def run_audit(
             )
         )
         return {
-            "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+            "timestamp_utc": datetime.now(UTC).isoformat(),
             "python_version": platform.python_version(),
             "raw_root": str(raw_root),
             "phash_deferred_to": "WP2 (docs/DECISIONS.md D8)",
@@ -725,7 +908,7 @@ def run_audit(
         overall = "PASS"
 
     return {
-        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+        "timestamp_utc": datetime.now(UTC).isoformat(),
         "python_version": platform.python_version(),
         "raw_root": str(raw_root),
         "phash_deferred_to": "WP2 (docs/DECISIONS.md D8)",

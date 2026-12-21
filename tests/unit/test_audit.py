@@ -241,4 +241,143 @@ def test_invalid_dataset_paths_and_exclusions(tmp_path: Path) -> None:
     # Excluded datasets G1020 / REFUGE2 trigger FAIL
     (tmp_path / "g1020").mkdir()
     res2 = audit.run_audit(tmp_path)
+    assert res2["overall_status"] == "FAIL"
     assert _status_map(res2)["dataset_exclusions"]["status"] == "FAIL"
+
+
+def test_column_and_filename_helpers_avoid_substring_false_positives() -> None:
+    # _pick_column must not match "id" inside "Side" / "Width" / "Invalid"
+    assert audit._pick_column(["Side", "Width", "Invalid"], ("id", "patient_id")) is None
+    assert audit._pick_column(["Patient ID", "Side"], ("id", "patient_id")) == "Patient ID"
+    assert audit._pick_column(["Diagnosis_Note", "Diagnosis"], ("diagnosis",)) == "Diagnosis"
+    assert audit._pick_column(["Path", "Pattern"], ("pat",)) is None
+
+    # _normalize_patient_id handles Excel float-formatted numeric IDs
+    assert audit._normalize_patient_id("1.0") == "RET001"
+    assert audit._normalize_patient_id("42.0") == "RET042"
+    assert audit._normalize_patient_id("#7") == "RET007"
+    assert audit._normalize_patient_id("RET003") == "RET003"
+
+    # _infer_eye_from_filename must not match "od"/"os" inside ordinary words
+    assert audit._infer_eye_from_filename("model_data.csv") is None
+    assert audit._infer_eye_from_filename("loss_report.csv") is None
+    assert audit._infer_eye_from_filename("od_os_combined.csv") is None
+    assert audit._infer_eye_from_filename("patient_data_od.csv") == "OD"
+    assert audit._infer_eye_from_filename("patient_data_os.xlsx") == "OS"
+
+
+def test_parse_clinical_records_flags_missing_patient_id(tmp_path: Path) -> None:
+    csv_path = tmp_path / "patient_data_od.csv"
+    with csv_path.open("w", encoding="utf-8", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=["ID", "Diagnosis"])
+        w.writeheader()
+        w.writerow({"ID": "", "Diagnosis": "0"})
+    _, errors = audit.parse_clinical_records([csv_path])
+    assert any("Missing patient ID" in e for e in errors)
+
+
+def test_manifest_detects_missing_id_empty_label_mapped_and_dup_columns(tmp_path: Path) -> None:
+    # Missing image_id + empty label_mapped when label_raw present + orphan label_mapped
+    manifest = tmp_path / "manifest.csv"
+    with manifest.open("w", encoding="utf-8", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(audit.MANIFEST_COLUMNS)
+        w.writerow(["", "papila", "v2", "RET001", "OD", "0", "", "p1", "abc", "", "", "", "", "", "cls", "0", "0", "0", ""])
+        w.writerow(["IMG2", "refuge1", "v1", "", "", "", "healthy", "p2", "def", "", "", "", "", "", "seg", "", "", "", ""])
+    res = audit.validate_manifest_file(manifest)
+    assert res.status == "FAIL"
+    assert res.evidence["missing_image_id_rows"] == [2]
+    assert any("missing label_mapped" in e for e in res.evidence["label_errors"])
+    assert any("without label_raw" in e for e in res.evidence["label_errors"])
+
+    # Duplicate header detection
+    dup_manifest = tmp_path / "dup_manifest.csv"
+    headers = list(audit.MANIFEST_COLUMNS)
+    headers[-1] = "image_id"
+    with dup_manifest.open("w", encoding="utf-8", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(headers)
+        w.writerow(["IMG1"] + [""] * (len(headers) - 1))
+    res_dup = audit.validate_manifest_file(dup_manifest)
+    assert res_dup.status == "FAIL"
+    assert "image_id" in res_dup.evidence["duplicate_columns"]
+
+
+def test_papila_archive_only_and_fundus_scoping(tmp_path: Path) -> None:
+    # Unextracted archive should report NOT RUN, not FAIL, for images/reconciliation
+    pap_zip_only = tmp_path / "zip_only"
+    (pap_zip_only / "papila").mkdir(parents=True)
+    (pap_zip_only / "papila" / "PAPILA.zip").write_bytes(b"not-real-zip")
+    checks, _ = audit.audit_papila(pap_zip_only / "papila")
+    cm = {c.name: c for c in checks}
+    assert cm["papila_version_checksum"].status == "FAIL"
+    assert cm["papila_images"].status == "NOT RUN"
+    assert cm["papila_reconciliation"].status == "NOT RUN"
+
+    # Images inside HelpCode/ must not cause false orphan/contour FAILs
+    extracted = tmp_path / "extracted"
+    pap = _build_synthetic_papila(extracted, [("RET001", "0", "1")])
+    _write_rgb(pap / "HelpCode" / "example_plot.png")
+    (pap / "ClinicalData" / "~$patient_data_od.xlsx").write_bytes(b"lock")
+    _build_synthetic_refuge1(extracted)
+    res = audit.run_audit(
+        extracted,
+        expected_patients=1,
+        expected_eyes=2,
+        expected_class_counts={"0": 1, "1": 1, "2": 0},
+    )
+    sm = _status_map(res)
+    assert sm["papila_images"]["status"] == "PASS"
+    assert sm["papila_images"]["evidence"]["extra_images_outside_fundus_dir_count"] == 1
+    assert sm["papila_reconciliation"]["status"] == "PASS"
+
+    # Orphan image INSIDE FundusImages/ must FAIL reconciliation
+    _write_rgb(pap / "FundusImages" / "RET999OD.jpg")
+    res_orphan = audit.run_audit(
+        extracted,
+        expected_patients=1,
+        expected_eyes=2,
+        expected_class_counts={"0": 1, "1": 1, "2": 0},
+    )
+    sm_orphan = _status_map(res_orphan)
+    assert sm_orphan["papila_reconciliation"]["status"] == "FAIL"
+    assert "RET999OD" in sm_orphan["papila_reconciliation"]["evidence"]["orphan_images_without_record"]
+
+
+def test_refuge1_archive_only_and_subset_counts_and_nested_exclusions(tmp_path: Path) -> None:
+    # Archive-only REFUGE1 reports NOT RUN
+    ref_zip = tmp_path / "ref_zip" / "refuge1"
+    ref_zip.mkdir(parents=True)
+    (ref_zip / "REFUGE.zip").write_bytes(b"placeholder")
+    rchecks, _ = audit.audit_refuge1(ref_zip)
+    assert rchecks[0].status == "NOT RUN"
+
+    # Incomplete extracted REFUGE1 passes presence (training > 0) but fails 400/400/400 subset count check
+    ref_inc = tmp_path / "ref_inc" / "refuge1"
+    _write_rgb(ref_inc / "training" / "images" / "g0001.jpg")
+    rchecks_inc, _ = audit.audit_refuge1(ref_inc)
+    rcm = {c.name: c for c in rchecks_inc}
+    assert rcm["refuge1_presence"].status == "PASS"
+    assert rcm["refuge1_subset_counts"].status == "FAIL"
+
+    # Exact custom subset count passes when training masks match too
+    ref_ok = tmp_path / "ref_ok" / "refuge1"
+    _write_rgb(ref_ok / "training" / "images" / "g0001.jpg")
+    _write_rgb(ref_ok / "training" / "masks" / "g0001.bmp")
+    _write_rgb(ref_ok / "offline_test" / "images" / "T0001.jpg")
+    _write_rgb(ref_ok / "online_test" / "images" / "V0001.jpg")
+    rchecks_ok, _ = audit.audit_refuge1(ref_ok, expected_per_subset=1)
+    assert {c.name: c for c in rchecks_ok}["refuge1_subset_counts"].status == "PASS"
+
+    # Nested excluded dataset detected; benign note file mentioning refuge2 is ignored
+    excl_root = tmp_path / "excl"
+    (excl_root / "notes").mkdir(parents=True)
+    (excl_root / "notes" / "refuge1_vs_refuge2_note.txt").write_text("excluded", encoding="utf-8")
+    assert audit.audit_exclusions(excl_root).status == "PASS"
+    (excl_root / "sub" / "g1020").mkdir(parents=True)
+    assert audit.audit_exclusions(excl_root).status == "FAIL"
+    (excl_root / "sub" / "refuge2.zip").write_bytes(b"zip")
+    excl_res = audit.audit_exclusions(excl_root)
+    assert excl_res.status == "FAIL"
+    assert "g1020" in excl_res.evidence["unexpected_present"]
+    assert "refuge2" in excl_res.evidence["unexpected_present"]
