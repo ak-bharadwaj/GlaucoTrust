@@ -15,11 +15,11 @@
 | Isolated Python 3.12.15 Kaggle GPU env (`uv`) | **READY** | `env/kaggle/ENVIRONMENT_REPORT.md` v2 (`15/15` §8 pkgs, headless OpenCV only, `uv pip check` exit `0`, Tesla T4 verified, `run_py312.sh` guard verified) |
 | Wundram et al. (MIDL 2024) full-text & code prior-art review | **DONE** | `reports/PRIOR_ART_REVIEW.md` (all 16 PDF pages + public GitHub code inspected; no novelty claimed) |
 | Technical decisions D2–D15 recorded in `docs/DECISIONS.md` | **RECORDED** | Approved (D4–D8, D12–D13, D15), Conditional (D2, D3), Partial (D9–D11, D14) |
-| **D1 — PAPILA official dataset licence confirmed** | **BLOCKED (human)** | Figshare API v1/v2 returns `license: null` vs NLM/UM `GPL 3.0+` listing; paper is `CC BY 4.0` (`reports/DATASET_PERMISSION_AUDIT.md`) |
-| **D1 — REFUGE1 official download-page licence confirmed** | **BLOCKED (human)** | FAQ permits citation/publication under registration rules (owner-provided); `/Download/` gated (`403`) |
-| **D1 — G1020 official host & licence confirmed (or fallback)** | **BLOCKED (human)** | Official URL `404`/`403`; no licence in `arXiv:2006.09158`; invoke §4 REFUGE1-only fallback if unavailable |
-| **Datasets placed in `D:\GlaucoTrust\data\raw\`** | **BLOCKED (human)** | Empty (`0` items); awaiting D1 terms confirmation & manual download |
-| **D3 — Kaggle GPU quota discrepancy (`6 h` API vs `30 h` UI)** | **BLOCKED (human)** | `env/kaggle/evidence/kaggle_quota_v2_after.json`; check UI **Settings → Quotas** & **Active Events** |
+| **D1 — PAPILA v2 (`10.6084/m9.figshare.14798004.v2`)** | **BLOCKED (human)** | `GPL 3.0+` (UPCT research portal & NLM Dataset Catalog; distinct from paper's `CC BY 4.0`); Figshare API `null` discrepancy retained; archive confirmation & download pending |
+| **D1 — REFUGE1 (400 train / 400 offline / 400 online)** | **BLOCKED (human)** | Official `QandA/` FAQ permits research publication with citation; truthful non-anonymous registration & download pending (`REFUGE2` excluded) |
+| **D1 — G1020** | **UNAVAILABLE (fallback applied)** | No verified explicit licence (`404`/`403`); third-party mirrors prohibited; **Master Plan §4 REFUGE1-only fallback applied** |
+| **Datasets placed in `D:\GlaucoTrust\data\raw\`** | **BLOCKED (human)** | Empty (`0` items); awaiting PAPILA confirmation & REFUGE1 registration/download |
+| **D3 — Kaggle GPU quota (`30 h` docs vs `6 h` API)** | **BLOCKED (human)** | Official docs state typical **30 h/wk**; latest API (`2026-12-21`) returns **`21600s` (6.000 h)**, **`5.624 h` remaining** (`+197.27s` since `2026-12-20`) — unresolved account-level discrepancy; 60 GPU-h threshold unchanged |
 | **Separate written human authorization to start WP0** | **BLOCKED (human)** | Decision approval does **not** automatically authorize WP0 execution |
 | Master Plan & Execution Playbook unmodified | **VERIFIED** | Byte-for-byte identical to baseline commit `073c93a` |
 
@@ -45,9 +45,9 @@
 
 ## 3. Remaining Sequence Before Starting WP0
 
-1. Complete **D1** human verification on official dataset pages (PAPILA Figshare/archive `LICENSE` + `.v1`/`.v2`; REFUGE1 authenticated Grand Challenge download page + masks/patient IDs; G1020 DFKI contact or formal REFUGE1-only fallback decision).
-2. Manually download approved dataset(s) into `D:\GlaucoTrust\data\raw\`.
-3. Resolve **D3** by verifying Kaggle UI **Settings → Quotas** and stopping any idle interactive GPU session in **Active Events**.
+1. Complete **D1** human actions: visually confirm **PAPILA v2** (`10.6084/m9.figshare.14798004.v2`, `GPL 3.0+` UPCT/NLM vs API `null`, distinct from paper `CC BY 4.0`) and **REFUGE1** (truthful non-anonymous registration, download-page terms, `400` annotated train vs `800` test mask/patient-ID check). **G1020 is recorded `UNAVAILABLE` with Master Plan §4 REFUGE1-only fallback applied**; **REFUGE2 remains excluded**.
+2. Manually download **PAPILA v2** and **REFUGE1** into `D:\GlaucoTrust\data\raw\` (no third-party mirrors).
+3. Resolve **D3** by verifying Kaggle UI **Settings → Quotas** (`30 h` official docs vs `6 h` API account-level discrepancy) and stopping any idle interactive GPU session in **Active Events**. Keep the 60 GPU-h threshold unchanged.
 4. Provide explicit written authorization to begin **WP0** (minimal scope per **D7**: `scripts/audit.py`, `tests/unit/test_audit.py`, `reports/WP0.md`; SHA-256 only per **D8**; classifier FP32 benchmark + conservative `135 × (5 × t_head + 40 × t_full)` projection per **D6**; `PASS / FAIL / BLOCKED / NOT RUN` + schedule slip note per **D15**).
 
 ### Hygiene Reminders

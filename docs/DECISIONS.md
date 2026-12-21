@@ -11,9 +11,9 @@
 
 | ID | Title | Status | Master Plan Ref | Deviation / Clarification | Remaining Condition / Deferred Action |
 |---|---|---|---|---|---|
-| **D1** | Official dataset licences & permitted sources | **`BLOCKED`** | §2 Rule 8, §4 | None | **Human must verify PAPILA, REFUGE1, G1020 official terms & place approved data in `data/raw/`** |
-| **D2** | REFUGE1 only (REFUGE2 excluded) | **`APPROVED — CONDITIONAL`** | §4, §5.1, §10 | Clarifies REFUGE release | **Conditional on D1** (REFUGE1 terms/masks/patient-ID check); REFUGE2 excluded |
-| **D3** | 60 GPU-h threshold & Kaggle quota | **`APPROVED — CONDITIONAL`** | §6, §9 | None (preserves §6 rule) | **Kaggle 6 h API vs 30 h UI discrepancy unresolved**; do not reduce runs without WP0 benchmark evidence |
+| **D1** | Official dataset licences & permitted sources | **`BLOCKED`** | §2 Rule 8, §4 | Applies §4 REFUGE1-only fallback (G1020 unavailable) | **PAPILA v2 `GPL 3.0+` (API `null` discrepancy retained); REFUGE1 FAQ verified, registration/download pending; G1020 unavailable; human download pending** |
+| **D2** | REFUGE1 only (REFUGE2 excluded) | **`APPROVED — CONDITIONAL`** | §4, §5.1, §10 | Clarifies REFUGE release | **Conditional on D1** (REFUGE1 registration/download, `400` train vs `800` test masks/patient-ID check); REFUGE2 excluded |
+| **D3** | 60 GPU-h threshold & Kaggle quota | **`APPROVED — CONDITIONAL`** | §6, §9 | None (preserves §6 60 GPU-h threshold) | **Official docs state typical 30 h/wk; API returns 6 h (`21600s`) — unresolved account-level discrepancy**; do not reduce runs without WP0 benchmark evidence |
 | **D4** | No PAPILA-informed tuning or retries at G1/G3 | **`APPROVED`** | §2 Rule 4, §9 (G1, G3) | **Explicit approved deviation/resolution:** enforces §2 Rule 4 over §9 G1/G3 retry wording | Enforced at G1 and G3; bug fixes / external-val-only only |
 | **D5** | Point vCDR = TTA mean of valid samples | **`APPROVED`** | §1, §5.2, §5.3, §6 | Clarifies §1 *"single vCDR"* wording to match §5.3 | Report B0 anatomy availability & evaluation coverage in WP7 |
 | **D6** | WP0 EfficientNet-B0 classifier benchmark | **`APPROVED`** | §5.1, §6, §9 | Specifies underspecified benchmark protocol | FP32 primary; AMP optional comparison only; executed in WP0 after D1 |
@@ -32,14 +32,18 @@
 ## Detailed Decision Entries (D1–D15)
 
 ### D1 — Official Dataset Licences & Permitted Sources
-- **Status:** **`BLOCKED`** *(NOT approved; external verification and human action required)*
+- **Status:** **`BLOCKED`** *(human download/archive confirmation still pending; G1020 fallback applied)*
 - **Master Plan reference:** §2 Rule 8, §4 (*"If academic use is not permitted, stop the project and re-scope"* / *"If only one of REFUGE or G1020 is usable, train on that one and record it. If neither, stop"*).
-- **Evidence:** `reports/DATASET_PERMISSION_AUDIT.md`, `PMC9184612` & `PMC11024128` XML, Figshare REST API v2 (`10.6084/m9.figshare.14798004` v1 & v2 returned `license: null`), `refuge.grand-challenge.org/Rules/` (`HTTP 200`, `/Download/` `403`), `arXiv:2006.09158` (zero licence declarations; `dfki.uni-kl.de/g1020` `404`, `dfki.de/SDS-Info/G1020/` `403`). Owner-provided findings note NLM/UM portal list `GPL 3.0+` metadata for PAPILA and REFUGE1 FAQ permits publication with citation under registration rules.
-- **Decision / Position:** **D1 remains `BLOCKED`.** No dataset permission is assumed or approved. Human must verify official dataset pages, accept any required terms personally, and manually place approved files in `D:\GlaucoTrust\data\raw\`. Third-party mirrors are not accepted as proof of licence.
+- **Evidence:** `reports/DATASET_PERMISSION_AUDIT.md`, `PMC9184612` & `PMC11024128` XML, Figshare REST API v2 (`10.6084/m9.figshare.14798004.v2` `590,857,635 B` MD5 `7d73fc5157d44b221a62ed5a4baf3779` vs `.v1` `590,846,547 B` MD5 `edc0e3ae867bf5f55053b27cbfcdd774`, both `license: null`), `https://refuge.grand-challenge.org/QandA/` (Q4/A3 & Q1/A1 verified verbatim `2026-12-21`), `https://refuge.grand-challenge.org/Rules/` (`HTTP 200`, `/Download/` & `/REFUGE2018/` `403`), `arXiv:2006.09158` (zero licence declarations; `dfki.uni-kl.de/g1020` `404`, `dfki.de/SDS-Info/G1020/` `403`), and official UPCT research portal + NLM Dataset Catalog records (`GPL 3.0+` for PAPILA, distinct from article `CC BY 4.0`).
+- **Decision / Position:** **D1 remains `BLOCKED` pending human finalization/downloads.**
+  - **PAPILA (`10.6084/m9.figshare.14798004.v2`):** Dataset licence recorded as **`GPL 3.0+`** (official UPCT research portal & NLM Dataset Catalog), distinct from paper's **`CC BY 4.0`** licence. Figshare API `null`-licence discrepancy is **retained**.
+  - **REFUGE1:** Official FAQ (`QandA/` Q4/A3) **explicitly permits research publication with citation**; truthful, non-anonymous registration (no abbreviations) is mandatory. Distinguishes **`400` annotated training images** from **`800` test images** (`400` offline + `400` online). **User registration and download are pending.**
+  - **REFUGE2:** **Excluded** (per D2).
+  - **G1020:** **`UNAVAILABLE`** (no verified explicit dataset licence; third-party mirrors prohibited). **Master Plan §4 REFUGE1-only fallback applied.**
 - **Remaining required actions:**
-  1. Visually verify PAPILA licence on Figshare HTML and archive `LICENSE`/`README` (resolving `GPL 3.0+` vs API `null`; select `.v1` or `.v2`).
-  2. Log into Grand Challenge (non-anonymous) and record REFUGE1 download-page terms, mask availability, and patient-ID availability.
-  3. Obtain an official DFKI host URL + explicit written licence for G1020, or confirm fallback to REFUGE1 only under §4.
+  1. Human visually confirms PAPILA v2 Figshare page / `PAPILA.zip` `LICENSE` and places approved archive in `D:\GlaucoTrust\data\raw\`.
+  2. Human completes truthful non-anonymous Grand Challenge registration, inspects download-page terms, downloads REFUGE1 into `D:\GlaucoTrust\data\raw\`, and confirms exact mask availability (`400` train vs `800` test) & patient IDs.
+  3. Record G1020 as excluded under §4 REFUGE1-only fallback (no mirror use).
 
 ### D2 — REFUGE1 Only (REFUGE2 Excluded)
 - **Status:** **`APPROVED — CONDITIONAL`** *(conditional on D1 verification)*
@@ -50,11 +54,11 @@
 - **Conditions / deferred actions:** Disclose image-level 15% validation split if REFUGE1 lacks patient IDs (verify in WP0/WP2 after D1 download).
 
 ### D3 — 60 GPU-Hour Compute Threshold & Kaggle Quota
-- **Status:** **`APPROVED — CONDITIONAL`** *(quota discrepancy unresolved)*
+- **Status:** **`APPROVED — CONDITIONAL`** *(account-level quota discrepancy unresolved)*
 - **Master Plan reference:** §6 (lines 119–120), §9 (WP0 pass criterion).
-- **Evidence:** `env/kaggle/evidence/kaggle_quota_v2_after.json` (`totalTimeAllowed: "21600s"` = `6.000 h`, `timeUsed: "1157.838491.0s"`, remaining `20442.161509s` = `5.678 h`, refresh `2026-12-26T00:00:00.000Z`, `isPayToScaleEnabled: false`) vs previously observed 30 h weekly UI quota.
+- **Evidence:** Official Kaggle docs (`https://www.kaggle.com/docs/efficient-gpu-usage`) state the typical free weekly GPU quota is **30 hours/week** (resets weekly; subject to demand/resources). By contrast, latest API check (`2026-12-21T12:57:42Z`; prior snapshot `env/kaggle/evidence/kaggle_quota_v2_after.json` was `1157.84s` used) reports `totalTimeAllowed: "21600s"` = **`6.000 h`**, `timeUsed: "1355.104.0s"` (`+197.27s`), remaining `20244.90s` = **`5.624 h`**, refresh `2026-12-26T00:00:00.000Z`, `isPayToScaleEnabled: false`.
 - **Rationale:** Avoids prematurely weakening statistical power (`135 → 90` runs) before measured benchmark data exists.
-- **Decision:** **Preserve the 60 GPU-hour experiment threshold.** Do **not** reduce experiment runs without measured WP0 benchmark evidence.
+- **Decision:** **Preserve the 60 GPU-hour experiment threshold.** Record the 30 h docs vs 6 h API result as an **unresolved account-level discrepancy**. Do **not** reduce experiment runs without measured WP0 benchmark evidence.
 - **Conditions / deferred actions:** Human must check Kaggle UI **Settings → Quotas** and **Active Events** (and stop any idle interactive GPU session). Apply the 60 GPU-h rule only after WP0 D6 benchmark executes.
 
 ### D4 — No PAPILA-Informed Tuning or Retries at G1 / G3
