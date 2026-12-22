@@ -10,6 +10,7 @@ import time
 import uuid
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 from flask import Flask, Response, jsonify, request, session
 from werkzeug.exceptions import RequestEntityTooLarge
@@ -30,8 +31,12 @@ from glaucotrust.preprocessing.validation import (
     PREPROCESS_VERSION,
     UploadValidationError,
 )
-from glaucotrust.services.audit_store import AuditStore
-from glaucotrust.services.stubs import StubArtifactStore, StubInferenceService
+from glaucotrust.services.audit_store import AuditStore, cleanup_expired_artifacts
+from glaucotrust.services.stubs import (
+    StubArtifactStore,
+    StubInferenceService,
+    generate_stub_bundle,
+)
 
 logger = logging.getLogger("glaucotrust.api")
 
@@ -84,9 +89,13 @@ def create_app(
     app.json.sort_keys = False
 
     base_dir = Path(work_dir) if work_dir is not None else Path(tempfile.mkdtemp(prefix="gt_wp1_"))
-    artifact_store = StubArtifactStore(base_dir / "artifacts")
+    artifact_root = base_dir / "artifacts"
+    artifact_store = StubArtifactStore(artifact_root)
     audit_store = AuditStore(base_dir / "audit.sqlite")
     lock = inference_lock if inference_lock is not None else threading.Lock()
+
+    # Enforce 24-hour artifact retention at startup (Master Plan §7 Security).
+    cleanup_expired_artifacts(artifact_root, max_age_hours=24.0)
 
     bundle_loaded = False
     checksums_verified = False
@@ -97,9 +106,14 @@ def create_app(
 
     if model_unavailable:
         health_reason = "model_unavailable"
-    elif bundle_dir is not None:
+    else:
+        target_bundle = (
+            Path(bundle_dir)
+            if bundle_dir is not None
+            else generate_stub_bundle(base_dir / "stub_bundle")
+        )
         try:
-            manifest, policy = verify_bundle_manifest(Path(bundle_dir))
+            manifest, policy = verify_bundle_manifest(target_bundle)
             bundle_loaded = True
             checksums_verified = True
             bundle_version = manifest.bundle_version
@@ -109,15 +123,11 @@ def create_app(
             health_reason = str(exc)
             if strict_bundle_startup:
                 raise
-    else:
-        # WP1 stub mode: explicitly marked as stub, ready for contract/API tests.
-        bundle_loaded = True
-        checksums_verified = True
-        health_reason = None
 
     service = StubInferenceService(
         artifact_store,
         bundle_version=bundle_version,
+        bundle_model_path=bundle_model_path,
         scenario=stub_scenario,
     )
 
@@ -183,14 +193,61 @@ def create_app(
         req_id = str(uuid.uuid4())
         t0 = time.perf_counter()
 
-        # Verify CSRF when a browser session cookie exists (HTML form flow).
-        if "csrf_token" in session:
-            submitted = request.form.get("csrf_token") or request.headers.get("X-CSRF-Token")
-            if not submitted or not secrets.compare_digest(str(submitted), str(session["csrf_token"])):
+        # 1) Reject cross-origin browser POSTs even when NO session cookie exists.
+        origin = request.headers.get("Origin")
+        referer = request.headers.get("Referer")
+        sec_fetch_site = (request.headers.get("Sec-Fetch-Site") or "").strip().lower()
+        sec_fetch_mode = (request.headers.get("Sec-Fetch-Mode") or "").strip().lower()
+        request_host = request.host.lower()
+
+        if sec_fetch_site == "cross-site":
+            return _error_response(
+                403,
+                "CSRF_FAILED",
+                "Cross-origin POST requests are forbidden.",
+                req_id,
+            )
+        if origin is not None:
+            origin_stripped = origin.strip().lower()
+            origin_host = urlparse(origin_stripped).netloc.lower()
+            if origin_stripped in ("", "null") or origin_host != request_host:
                 return _error_response(
-                    400,
-                    "INVALID_IMAGE",
-                    "Missing or invalid CSRF token for form submission.",
+                    403,
+                    "CSRF_FAILED",
+                    "Cross-origin POST requests are forbidden.",
+                    req_id,
+                )
+        elif referer is not None:
+            referer_host = urlparse(referer.strip().lower()).netloc.lower()
+            if not referer_host or referer_host != request_host:
+                return _error_response(
+                    403,
+                    "CSRF_FAILED",
+                    "Cross-origin POST requests are forbidden.",
+                    req_id,
+                )
+
+        # 2) Require a valid CSRF token for all browser form posts (even without session cookie).
+        try:
+            has_form_csrf = "csrf_token" in request.form
+        except RequestEntityTooLarge:
+            return _handle_413(RequestEntityTooLarge())
+        is_browser_form = (
+            "csrf_token" in session
+            or origin is not None
+            or referer is not None
+            or bool(sec_fetch_site)
+            or sec_fetch_mode == "navigate"
+            or has_form_csrf
+        )
+        if is_browser_form:
+            submitted = request.form.get("csrf_token") or request.headers.get("X-CSRF-Token")
+            expected = session.get("csrf_token")
+            if not submitted or not expected or not secrets.compare_digest(str(submitted), str(expected)):
+                return _error_response(
+                    403,
+                    "CSRF_FAILED",
+                    "Missing or invalid CSRF token for browser form submission.",
                     req_id,
                 )
 
@@ -225,6 +282,8 @@ def create_app(
             )
 
         try:
+            # Enforce 24-hour retention on active requests inside the single-flight lock.
+            cleanup_expired_artifacts(artifact_root, max_age_hours=24.0)
             upload_file = request.files.get("image")
             if upload_file is None:
                 audit_store.record(

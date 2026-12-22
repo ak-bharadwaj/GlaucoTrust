@@ -1,6 +1,6 @@
 # GlaucoTrust — WP1 Report (Repo Scaffold, Lock File, CI, D14 Contracts, Stub Pipeline & API)
 
-WP / commit: WP1 (remediation commit following rejected `be47849` / CI failure `50969555472`) / prior HEAD `be47849`
+WP / commit: WP1 (Part A hardening — all 5 fixes verified with regression tests failing on `a46bb38`) / prior HEAD `a46bb38` (CI run `50970081960`: `success`)
 
 > **Scope note:** **WP1 ONLY.** No model or training code was written, no datasets/patient images/checkpoints were added to Git or CI, and **zero stub results were placed in `reports/`**. Condition from `D17`: **`REFUGE1` (`D1`/`D2`) must be resolved before any WP3 work.** `D11` remains **`PROPOSED`**. WP2 has NOT started.
 
@@ -26,6 +26,13 @@ WP / commit: WP1 (remediation commit following rejected `be47849` / CI failure `
   - `tests/unit/test_contracts.py` (6 tests: `policy.stub.yaml`, `class_order` rejection, `PredictResponse` state matrix, `ManifestRow` enums/exclusions, `verify_bundle_manifest` tamper detection, upload sniffing/EXIF/dimensions/corrupt)
   - `tests/integration/test_stub_pipeline.py` (2 tests: end-to-end stub + exact 12-column SQLite `predictions` schema, 24h artifact cleanup)
   - `tests/api/test_api.py` (7 tests: `/`, `/health`, `/model-info`, `200` auto + artifacts + `404` disallow, `low_confidence`/`quality_review`/`anatomy_unavailable`, localisation failure + near-black/near-white `rejected_quality`, full error table `400`/`413`/`415`/`422`/`503`/`500` with no traceback, bad bundle checksum `503`/strict raise, CSRF enforcement)
+- Part A WP1 hardening (`2026-12-22`, each fix backed by a test proven to fail on `a46bb38`):
+  1. `src/glaucotrust/api/app.py` — **CSRF**: rejects cross-origin `POST /api/v1/predict` (`Origin` mismatch/`null`, `Referer` mismatch, `Sec-Fetch-Site: cross-site`) even with NO session cookie, and requires a valid CSRF token on all browser form posts (`403 CSRF_FAILED`, added to `ErrorDetail.code` in `schemas.py`; handles `RequestEntityTooLarge` safely).
+  2. `src/glaucotrust/api/app.py` & `src/glaucotrust/services/stubs.py` — **Health/bundle check**: stub mode generates a complete §7 stub bundle OUTSIDE Git (`work_dir/stub_bundle`) via `generate_stub_bundle()` and verifies it through `verify_bundle_manifest()`; health never reports `bundle_loaded` or `checksums_verified` unless verification ran and passed.
+  3. `src/glaucotrust/contracts/schemas.py` — **Required §7 bundle files**: `REQUIRED_BUNDLE_FILES` (`localizer.safetensors`, `segmenter.safetensors`, `classifier.safetensors`, `fusion.json`, `calibration.json`, `policy.yaml`) must all be present and listed in `manifest.json` `checksums`.
+  4. `src/glaucotrust/api/app.py` — **24-hour artifact cleanup**: calls `cleanup_expired_artifacts(artifact_root, max_age_hours=24.0)` at app startup and on each `POST /api/v1/predict` inside the single-flight lock.
+  5. `src/glaucotrust/services/stubs.py` & `src/glaucotrust/api/app.py` — **`B1` stub path**: passes `bundle_model_path` into `StubInferenceService`/`StubDecisionService`; with `bundle_model_path == "B1"` the stub returns `path = "visual_only"` (with `M2`, `"fusion"` or `"visual_only_fallback"`).
+  - Updated `tests/unit/test_contracts.py` (+1 regression test) and `tests/api/test_api.py` (+4 regression tests; upgraded `test_bad_bundle_checksum_fails_health_and_strict_startup` to include all 6 §7 files and test tampered `policy.yaml` specifically; updated `test_csrf_enforced_when_browser_session_exists` to expect `403 CSRF_FAILED`).
 - Lint & pytest remediation (`2026-12-22`):
   - `pyproject.toml` (added `pythonpath = ["."]` under `[tool.pytest.ini_options]` so plain `pytest -q` imports `tests`)
   - `tools/verify_raw_datasets.py` (fixed `UP017`: `datetime.UTC`)
@@ -36,6 +43,36 @@ WP / commit: WP1 (remediation commit following rejected `be47849` / CI failure `
 ---
 
 ## Commands run and raw unedited output (tail)
+
+### `2026-12-22` — Part A Hardening & Proof That All 5 New Tests Fail on `a46bb38`
+```text
+> D:\GlaucoTrust\.venv\Scripts\ruff.exe check src scripts tests tools app.py
+All checks passed!
+RUFF_EXIT=0
+
+> D:\GlaucoTrust\.venv\Scripts\pytest.exe -q -o addopts=""
+.........................................                                [100%]
+41 passed in 1.90s
+PYTEST_EXIT=0
+
+> [git worktree at a46bb38 running ONLY the 5 new regression tests]
+FFFFF                                                                    [100%]
+FAILED tests/unit/test_contracts.py::test_verify_bundle_manifest_requires_all_section7_files
+FAILED tests/api/test_api.py::test_csrf_rejects_cross_origin_and_browser_posts_without_session
+FAILED tests/api/test_api.py::test_health_requires_verify_bundle_manifest_to_run_and_pass
+FAILED tests/api/test_api.py::test_app_runs_24h_artifact_cleanup
+FAILED tests/api/test_api.py::test_b1_bundle_uses_visual_only_stub_path
+5 failed, 13 deselected in 0.70s
+OLD_A46BB38_EXIT=1
+```
+
+### `2026-12-22` — `a46bb38` Real `git clone` & CI Run `50970081960`
+```text
+Run CI (50970081960) completed with 'success'
+url: https://github.com/ak-bharadwaj/GlaucoTrust/actions/runs/50970081960
+CLONE_RUFF_EXIT=0 (All checks passed!)
+CLONE_PYTEST_EXIT=0 (36 passed in 1.67s)
+```
 
 ### `2026-12-22` — Local Check After Remediation (`pythonpath = ["."]` & `tools/` `UP017`)
 ```text
@@ -120,8 +157,9 @@ FRESH_PYTEST_EXIT=0
 |---|---|---|
 | Repo structure matching Master Plan §8 (`src/glaucotrust/*`, `tests/*`, `configs/`, `app.py`, `README.md`) | **`PASS`** | Verified in fresh-copy tree above |
 | `pyproject.toml` & exact `requirements-lock.txt` (Python `3.12.15`) | **`PASS`** | `pyproject.toml`, `requirements-lock.txt` (`21` cross-platform pins; Kaggle CUDA 13.0 lock at `env/kaggle/evidence/requirements-kaggle-py312.lock`) |
-| Fresh `git clone` install & plain `pytest -q` (post-fix commit) | **`NOT RUN`** *(pending push)* | Will execute immediately after pushing this commit; **not marked `PASS` until raw output is recorded** |
-| CI workflow (`.github/workflows/ci.yml`) remote GitHub Actions run | **`NOT RUN`** *(prior `be47849` run `50969555472` **`FAIL`**)* | Prior failure preserved above; awaiting new run after push |
+| Fresh `git clone` install & plain `pytest -q` (`a46bb38`) | **`PASS`** | Real `git clone` + new Python `3.12.15` venv: `36 passed in 1.67s` (`CLONE_PYTEST_EXIT=0`) |
+| CI workflow (`.github/workflows/ci.yml`) remote GitHub Actions (`a46bb38`) | **`PASS`** *(Part A push CI pending)* | Run `50970081960`: `success` (prior `be47849` run `50969555472` **`FAIL`** preserved above) |
+| Part A hardening (5 fixes + 5 regression tests failing on `a46bb38`) | **`PASS`** | `41 passed in 1.90s`; `5 failed, 13 deselected in 0.70s` against `a46bb38` worktree |
 | `ruff check src scripts tests tools app.py` clean | **`PASS`** | `All checks passed!` (`RUFF_CLEAN_EXIT=0`) |
 | `ruff check .` (entire repo) | **`FAIL`** *(expected — evidence preserved)* | Flags 8 items solely in `env/kaggle/` (`glaucotrust_kaggle_env_setup.ipynb`, `verify_py312_env.py`), intentionally left untouched as historical evidence |
 | Local plain `pytest -q` (existing `.venv`) | **`PASS`** | `.................................... [100%]` (`PLAIN_PYTEST_EXIT=0`) |

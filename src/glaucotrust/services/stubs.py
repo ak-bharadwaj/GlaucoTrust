@@ -6,7 +6,9 @@ or treated as experimental evidence (Master Plan §2 Rule 6).
 
 from __future__ import annotations
 
+import hashlib
 import io
+import json
 from pathlib import Path
 from typing import Any
 
@@ -15,6 +17,7 @@ from PIL import Image
 
 from glaucotrust.contracts.schemas import (
     ALLOWED_ARTIFACT_NAMES,
+    CANONICAL_CLASS_ORDER,
     AnatomyResult,
     LocalizationResult,
     PredictionResult,
@@ -24,7 +27,80 @@ from glaucotrust.contracts.schemas import (
     ReferralReason,
     ReferralResult,
 )
-from glaucotrust.preprocessing.validation import ValidatedUpload, validate_and_reencode_upload
+from glaucotrust.preprocessing.validation import (
+    PREPROCESS_VERSION,
+    ValidatedUpload,
+    validate_and_reencode_upload,
+)
+
+DEFAULT_STUB_POLICY_YAML = """policy_version: "1.0.0-stub"
+bundle_model_path: "B1"
+class_order: ["healthy", "glaucoma", "suspect"]
+upload_limits:
+  max_file_bytes: 10485760
+  allowed_mime_types: ["image/jpeg", "image/png"]
+  min_short_side_px: 512
+  max_total_pixels: 25000000
+quality_gate:
+  reject_mean_brightness_min: 10.0
+  reject_mean_brightness_max: 245.0
+  review_bounds_source: "run_train_fundus_mask_p01_p99"
+  laplacian_var_p01: null
+  laplacian_var_p99: null
+  brightness_p01: null
+  brightness_p99: null
+  contrast_p01: null
+  contrast_p99: null
+localization:
+  min_disc_area_fraction: 0.001
+  crop_scale: 3.0
+anatomy:
+  tta_k: 16
+  outside_cup_max_fraction: 0.05
+  min_valid_rate: 0.80
+referral:
+  target_coverage: 0.80
+  fusion_max_prob_threshold: null
+  visual_only_max_prob_threshold: null
+  forced_referral_conditions:
+    - "quality_review"
+    - "quality_reject"
+    - "anatomy_unavailable"
+    - "localization_failed"
+"""
+
+
+def generate_stub_bundle(bundle_dir: Path, *, bundle_model_path: str = "B1") -> Path:
+    """Create a complete §7 stub model bundle OUTSIDE Git for verify_bundle_manifest()."""
+    target = Path(bundle_dir)
+    target.mkdir(parents=True, exist_ok=True)
+    policy_text = DEFAULT_STUB_POLICY_YAML.replace(
+        'bundle_model_path: "B1"',
+        f'bundle_model_path: "{bundle_model_path}"',
+    )
+    files: dict[str, bytes] = {
+        "localizer.safetensors": b"STUB_LOCALIZER_PLACEHOLDER_NOT_A_MODEL",
+        "segmenter.safetensors": b"STUB_SEGMENTER_PLACEHOLDER_NOT_A_MODEL",
+        "classifier.safetensors": b"STUB_CLASSIFIER_PLACEHOLDER_NOT_A_MODEL",
+        "fusion.json": json.dumps({"stub": True, "coefficients": []}).encode("utf-8"),
+        "calibration.json": json.dumps({"stub": True, "temperatures": {}}).encode("utf-8"),
+        "policy.yaml": policy_text.encode("utf-8"),
+    }
+    checksums: dict[str, str] = {}
+    for name, payload in files.items():
+        (target / name).write_bytes(payload)
+        checksums[name] = hashlib.sha256(payload).hexdigest().upper()
+    manifest = {
+        "bundle_version": "0.0.0-stub",
+        "preprocess_version": PREPROCESS_VERSION,
+        "commit": "stub",
+        "data_hash": "stub-no-data",
+        "fold_hash": "stub-no-folds",
+        "class_order": list(CANONICAL_CLASS_ORDER),
+        "checksums": checksums,
+    }
+    (target / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    return target
 
 
 def _make_stub_png(size: tuple[int, int], fill_rgb: tuple[int, int, int]) -> bytes:
@@ -169,8 +245,9 @@ class StubClassifier:
 
 
 class StubDecisionService:
-    def __init__(self, *, scenario: str = "auto") -> None:
+    def __init__(self, *, scenario: str = "auto", bundle_model_path: str = "B1") -> None:
         self.scenario = scenario
+        self.bundle_model_path = bundle_model_path
 
     def decide(
         self,
@@ -186,7 +263,9 @@ class StubDecisionService:
         if anatomy.status == "unavailable":
             reasons.append("anatomy_unavailable")
             forced = True
-            path = "visual_only_fallback"
+            path = "visual_only_fallback" if self.bundle_model_path == "M2" else "visual_only"
+        elif self.bundle_model_path == "B1":
+            path = "visual_only"
         else:
             path = "fusion"
 
@@ -253,17 +332,22 @@ class StubInferenceService:
         artifact_store: StubArtifactStore,
         *,
         bundle_version: str = "0.0.0-stub",
+        bundle_model_path: str = "B1",
         scenario: str = "auto",
     ) -> None:
         self.artifact_store = artifact_store
         self.bundle_version = bundle_version
+        self.bundle_model_path = bundle_model_path
         self.scenario = scenario
         self.quality = StubQualityService(scenario=scenario)
         self.localizer = StubLocalizer(scenario=scenario)
         self.segmenter = StubSegmenter()
         self.anatomy = StubAnatomy(scenario=scenario)
         self.classifier = StubClassifier()
-        self.decision = StubDecisionService(scenario=scenario)
+        self.decision = StubDecisionService(
+            scenario=scenario,
+            bundle_model_path=bundle_model_path,
+        )
         self.explainer = StubExplainer()
         self.report_builder = StubReportBuilder()
 

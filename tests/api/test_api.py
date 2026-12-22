@@ -71,12 +71,19 @@ def test_predict_completed_auto_and_artifacts(tmp_path: Path) -> None:
 
 
 def test_predict_referral_quality_review_and_anatomy_fallback(tmp_path: Path) -> None:
+    from glaucotrust.services.stubs import generate_stub_bundle
+
+    m2_bundle = generate_stub_bundle(tmp_path / "m2_bundle", bundle_model_path="M2")
     for scenario, expected_reason, expected_path in (
         ("low_confidence", "low_confidence", "fusion"),
         ("quality_review", "quality_review", "fusion"),
         ("anatomy_unavailable", "anatomy_unavailable", "visual_only_fallback"),
     ):
-        app = create_app(work_dir=tmp_path / scenario, stub_scenario=scenario)
+        app = create_app(
+            work_dir=tmp_path / scenario,
+            bundle_dir=m2_bundle,
+            stub_scenario=scenario,
+        )
         client = app.test_client()
         r = _post_image(client, make_png_bytes(512, 512))
         assert r.status_code == 200
@@ -183,7 +190,19 @@ def test_bad_bundle_checksum_fails_health_and_strict_startup(tmp_path: Path) -> 
     bdir.mkdir()
     policy_path = Path(__file__).resolve().parents[2] / "configs" / "policy.stub.yaml"
     pbytes = policy_path.read_bytes()
-    (bdir / "policy.yaml").write_bytes(pbytes)
+    bundle_files = {
+        "localizer.safetensors": b"fake-loc",
+        "segmenter.safetensors": b"fake-seg",
+        "classifier.safetensors": b"fake-cls",
+        "fusion.json": b"{}",
+        "calibration.json": b"{}",
+        "policy.yaml": pbytes,
+    }
+    checksums: dict[str, str] = {}
+    for name, payload in bundle_files.items():
+        (bdir / name).write_bytes(payload)
+        checksums[name] = hashlib.sha256(payload).hexdigest().upper()
+    checksums["policy.yaml"] = hashlib.sha256(b"wrong").hexdigest().upper()
     manifest = {
         "bundle_version": "0.1.0",
         "preprocess_version": "wp1-stub-1.0.0",
@@ -191,7 +210,7 @@ def test_bad_bundle_checksum_fails_health_and_strict_startup(tmp_path: Path) -> 
         "data_hash": "dh",
         "fold_hash": "fh",
         "class_order": ["healthy", "glaucoma", "suspect"],
-        "checksums": {"policy.yaml": hashlib.sha256(b"wrong").hexdigest().upper()},
+        "checksums": checksums,
     }
     (bdir / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
 
@@ -223,7 +242,8 @@ def test_csrf_enforced_when_browser_session_exists(tmp_path: Path) -> None:
         data={"image": (io.BytesIO(make_png_bytes(512, 512)), "upload.png")},
         content_type="multipart/form-data",
     )
-    assert r_bad.status_code == 400
+    assert r_bad.status_code == 403
+    assert r_bad.get_json()["error"]["code"] == "CSRF_FAILED"
 
     # Valid CSRF token accepted
     r_ok = client.post(
@@ -235,3 +255,101 @@ def test_csrf_enforced_when_browser_session_exists(tmp_path: Path) -> None:
         content_type="multipart/form-data",
     )
     assert r_ok.status_code == 200
+
+
+def test_csrf_rejects_cross_origin_and_browser_posts_without_session(tmp_path: Path) -> None:
+    """Regression test (fails on a46bb38): cross-origin & tokenless browser POSTs return 403."""
+    app = create_app(work_dir=tmp_path / "csrf_xorigin")
+    client = app.test_client()
+
+    for headers in (
+        {"Origin": "https://evil.example"},
+        {"Origin": "null"},
+        {"Referer": "https://evil.example/form"},
+        {"Sec-Fetch-Site": "cross-site"},
+        {"Sec-Fetch-Site": "same-origin"},
+        {"Sec-Fetch-Mode": "navigate"},
+    ):
+        resp = client.post(
+            "/api/v1/predict",
+            data={"image": (io.BytesIO(make_png_bytes(512, 512)), "upload.png")},
+            content_type="multipart/form-data",
+            headers=headers,
+        )
+        assert resp.status_code == 403, f"Expected 403 for headers={headers}, got {resp.status_code}"
+        assert resp.get_json()["error"]["code"] == "CSRF_FAILED"
+
+
+def test_health_requires_verify_bundle_manifest_to_run_and_pass(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """Regression test (fails on a46bb38): stub mode must call verify_bundle_manifest."""
+    import glaucotrust.api.app as api_mod
+
+    calls: list[Path] = []
+    real_verify = api_mod.verify_bundle_manifest
+
+    def _spy(bundle_dir: Path):
+        calls.append(Path(bundle_dir))
+        return real_verify(bundle_dir)
+
+    monkeypatch.setattr(api_mod, "verify_bundle_manifest", _spy)
+    app = create_app(work_dir=tmp_path / "spy_ok")
+    assert len(calls) == 1
+    health = app.test_client().get("/api/v1/health")
+    assert health.status_code == 200
+    assert health.get_json()["bundle_loaded"] is True
+    assert health.get_json()["checksums_verified"] is True
+
+    # If verification fails, health MUST NOT report bundle_loaded or checksums_verified.
+    def _boom(_bundle_dir: Path):
+        from glaucotrust.contracts import BundleValidationError
+
+        raise BundleValidationError("forced verification failure")
+
+    monkeypatch.setattr(api_mod, "verify_bundle_manifest", _boom)
+    app_bad = create_app(work_dir=tmp_path / "spy_bad")
+    bad_health = app_bad.test_client().get("/api/v1/health")
+    assert bad_health.status_code == 503
+    bad_body = bad_health.get_json()
+    assert bad_body["bundle_loaded"] is False
+    assert bad_body["checksums_verified"] is False
+
+
+def test_app_runs_24h_artifact_cleanup(tmp_path: Path) -> None:
+    """Regression test (fails on a46bb38): running app deletes >24h artifacts."""
+    import os
+    import time
+
+    art_dir = tmp_path / "cleanup" / "artifacts" / "old-req"
+    art_dir.mkdir(parents=True)
+    stale_startup = art_dir / "disc.png"
+    stale_startup.write_bytes(b"stale")
+    old_ts = time.time() - 25 * 3600
+    os.utime(stale_startup, (old_ts, old_ts))
+
+    app = create_app(work_dir=tmp_path / "cleanup")
+    assert not stale_startup.exists()
+
+    # Also verify cleanup runs while app is alive (on /api/v1/predict).
+    art_dir2 = tmp_path / "cleanup" / "artifacts" / "old-req-2"
+    art_dir2.mkdir(parents=True)
+    stale_runtime = art_dir2 / "cup.png"
+    stale_runtime.write_bytes(b"stale2")
+    os.utime(stale_runtime, (old_ts, old_ts))
+    resp = _post_image(app.test_client(), make_png_bytes(512, 512))
+    assert resp.status_code == 200
+    assert not stale_runtime.exists()
+
+
+def test_b1_bundle_uses_visual_only_stub_path(tmp_path: Path) -> None:
+    """Regression test (fails on a46bb38): bundle_model_path B1 must return path 'visual_only'."""
+    app = create_app(work_dir=tmp_path / "b1_path")
+    client = app.test_client()
+    info = client.get("/api/v1/model-info").get_json()
+    assert info["bundle_model_path"] == "B1"
+    resp = _post_image(client, make_png_bytes(512, 512))
+    assert resp.status_code == 200
+    body = resp.get_json()
+    PredictResponse.model_validate(body)
+    assert body["prediction"]["path"] == "visual_only"

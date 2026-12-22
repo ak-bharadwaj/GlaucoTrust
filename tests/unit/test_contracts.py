@@ -182,14 +182,18 @@ def test_manifest_row_enums_and_exclusions() -> None:
 def test_verify_bundle_manifest_detects_bad_checksum_and_class_order(tmp_path: Path) -> None:
     policy_path = Path(__file__).resolve().parents[2] / "configs" / "policy.stub.yaml"
     policy_bytes = policy_path.read_bytes()
-    (tmp_path / "policy.yaml").write_bytes(policy_bytes)
-    weights = tmp_path / "classifier.safetensors"
-    weights.write_bytes(b"fake-weight-bytes")
-
-    checksums = {
-        "policy.yaml": hashlib.sha256(policy_bytes).hexdigest().upper(),
-        "classifier.safetensors": hashlib.sha256(b"fake-weight-bytes").hexdigest().upper(),
+    bundle_files = {
+        "localizer.safetensors": b"fake-localizer",
+        "segmenter.safetensors": b"fake-segmenter",
+        "classifier.safetensors": b"fake-weight-bytes",
+        "fusion.json": b"{}",
+        "calibration.json": b"{}",
+        "policy.yaml": policy_bytes,
     }
+    checksums: dict[str, str] = {}
+    for name, payload in bundle_files.items():
+        (tmp_path / name).write_bytes(payload)
+        checksums[name] = hashlib.sha256(payload).hexdigest().upper()
     manifest = {
         "bundle_version": "0.1.0-test",
         "preprocess_version": "wp1-stub-1.0.0",
@@ -205,15 +209,38 @@ def test_verify_bundle_manifest_detects_bad_checksum_and_class_order(tmp_path: P
     assert loaded_policy.bundle_model_path == "B1"
 
     # Tampered file MUST fail checksum verification
-    weights.write_bytes(b"TAMPERED")
+    (tmp_path / "classifier.safetensors").write_bytes(b"TAMPERED")
     with pytest.raises(BundleValidationError, match="Checksum mismatch"):
         verify_bundle_manifest(tmp_path)
 
     # Restore weights, tamper class_order in manifest -> MUST fail
-    weights.write_bytes(b"fake-weight-bytes")
+    (tmp_path / "classifier.safetensors").write_bytes(b"fake-weight-bytes")
     manifest["class_order"] = ["healthy", "suspect", "glaucoma"]
     (tmp_path / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
     with pytest.raises(BundleValidationError, match="Invalid bundle manifest"):
+        verify_bundle_manifest(tmp_path)
+
+
+def test_verify_bundle_manifest_requires_all_section7_files(tmp_path: Path) -> None:
+    """Regression test (fails on a46bb38): omitting any required §7 bundle file must fail."""
+    policy_path = Path(__file__).resolve().parents[2] / "configs" / "policy.stub.yaml"
+    policy_bytes = policy_path.read_bytes()
+    (tmp_path / "policy.yaml").write_bytes(policy_bytes)
+    (tmp_path / "classifier.safetensors").write_bytes(b"fake-weight-bytes")
+    manifest = {
+        "bundle_version": "0.1.0-incomplete",
+        "preprocess_version": "wp1-stub-1.0.0",
+        "commit": "abc123",
+        "data_hash": "dhash",
+        "fold_hash": "fhash",
+        "class_order": ["healthy", "glaucoma", "suspect"],
+        "checksums": {
+            "policy.yaml": hashlib.sha256(policy_bytes).hexdigest().upper(),
+            "classifier.safetensors": hashlib.sha256(b"fake-weight-bytes").hexdigest().upper(),
+        },
+    }
+    (tmp_path / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(BundleValidationError, match="Missing required §7 bundle file"):
         verify_bundle_manifest(tmp_path)
 
 

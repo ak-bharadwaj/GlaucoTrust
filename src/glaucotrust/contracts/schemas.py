@@ -18,6 +18,16 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 SCHEMA_VERSION = "1.0.0"
 CANONICAL_CLASS_ORDER: tuple[str, str, str] = ("healthy", "glaucoma", "suspect")
 ALLOWED_ARTIFACT_NAMES: frozenset[str] = frozenset({"disc", "cup", "spread", "gradcam"})
+REQUIRED_BUNDLE_FILES: frozenset[str] = frozenset(
+    {
+        "localizer.safetensors",
+        "segmenter.safetensors",
+        "classifier.safetensors",
+        "fusion.json",
+        "calibration.json",
+        "policy.yaml",
+    }
+)
 DISCLAIMER = "Research prototype; not a clinical diagnosis."
 
 ClassLabel = Literal["healthy", "glaucoma", "suspect"]
@@ -180,6 +190,7 @@ class ErrorDetail(StrictModel):
         "MODEL_UNAVAILABLE",
         "INTERNAL",
         "NOT_FOUND",
+        "CSRF_FAILED",
     ]
     message: str
 
@@ -351,6 +362,12 @@ def verify_bundle_manifest(bundle_dir: Path) -> tuple[BundleManifest, PolicyConf
         manifest = BundleManifest.model_validate(raw_manifest)
     except Exception as exc:
         raise BundleValidationError(f"Invalid bundle manifest: {exc}") from exc
+
+    missing_required = sorted(REQUIRED_BUNDLE_FILES - set(manifest.checksums.keys()))
+    if missing_required:
+        raise BundleValidationError(
+            f"Missing required §7 bundle file(s) in manifest checksums: {missing_required}"
+        )
 
     for rel_name, expected_sha in manifest.checksums.items():
         if Path(rel_name).is_absolute() or ".." in Path(rel_name).parts:
