@@ -1,8 +1,8 @@
 # GlaucoTrust — WP1 Report (Repo Scaffold, Lock File, CI, D14 Contracts, Stub Pipeline & API)
 
-WP / commit: WP1 (complete — fresh-copy Python 3.12.15 install, ruff clean, 36/36 pytest passing) / prior HEAD 664eb1c (G0 conditional approval + D9/D14)
+WP / commit: WP1 (remediation commit following rejected `be47849` / CI failure `50969555472`) / prior HEAD `be47849`
 
-> **Scope note:** **WP1 ONLY.** No model or training code was written, no datasets/patient images/checkpoints were added to Git or CI, and **zero stub results were placed in `reports/`**. Condition from `D17`: **`REFUGE1` (`D1`/`D2`) must be resolved before any WP3 work.** `D11` remains **`PROPOSED`**.
+> **Scope note:** **WP1 ONLY.** No model or training code was written, no datasets/patient images/checkpoints were added to Git or CI, and **zero stub results were placed in `reports/`**. Condition from `D17`: **`REFUGE1` (`D1`/`D2`) must be resolved before any WP3 work.** `D11` remains **`PROPOSED`**. WP2 has NOT started.
 
 ---
 
@@ -26,18 +26,55 @@ WP / commit: WP1 (complete — fresh-copy Python 3.12.15 install, ruff clean, 36
   - `tests/unit/test_contracts.py` (6 tests: `policy.stub.yaml`, `class_order` rejection, `PredictResponse` state matrix, `ManifestRow` enums/exclusions, `verify_bundle_manifest` tamper detection, upload sniffing/EXIF/dimensions/corrupt)
   - `tests/integration/test_stub_pipeline.py` (2 tests: end-to-end stub + exact 12-column SQLite `predictions` schema, 24h artifact cleanup)
   - `tests/api/test_api.py` (7 tests: `/`, `/health`, `/model-info`, `200` auto + artifacts + `404` disallow, `low_confidence`/`quality_review`/`anatomy_unavailable`, localisation failure + near-black/near-white `rejected_quality`, full error table `400`/`413`/`415`/`422`/`503`/`500` with no traceback, bad bundle checksum `503`/strict raise, CSRF enforcement)
-- Lint cleanup (no logic change):
-  - `scripts/audit.py` line 163 (`SIM108` ternary for `ruff` clean across `src scripts tests app.py`)
-- Report:
-  - `reports/WP1.md` (this report)
-
-*(Untouched: `docs/GlaucoTrust Master Plan.md`, `GlaucoTrust_Antigravity_Execution_Playbook.md`, `docs/DECISIONS.md`, `tools/`, `env/kaggle/evidence/`, `data/raw/papila/`.)*
+- Lint & pytest remediation (`2026-12-22`):
+  - `pyproject.toml` (added `pythonpath = ["."]` under `[tool.pytest.ini_options]` so plain `pytest -q` imports `tests`)
+  - `tools/verify_raw_datasets.py` (fixed `UP017`: `datetime.UTC`)
+  - `.github/workflows/ci.yml` (expanded `ruff` step to `ruff check src scripts tests tools app.py`)
+  - `reports/WP1.md` (recorded rejected `be47849` CI run `50969555472` as history; noted `ruff check .` still flags 8 items solely inside preserved `env/kaggle/` evidence)
+- *(Untouched: `docs/GlaucoTrust Master Plan.md`, `GlaucoTrust_Antigravity_Execution_Playbook.md`, `docs/DECISIONS.md`, `env/kaggle/`, `data/raw/papila/`.)*
 
 ---
 
 ## Commands run and raw unedited output (tail)
 
-### Fresh-copy isolated Python `3.12.15` install, `ruff`, and `pytest` (`2026-12-22`)
+### `2026-12-22` — Local Check After Remediation (`pythonpath = ["."]` & `tools/` `UP017`)
+```text
+> D:\GlaucoTrust\.venv\Scripts\ruff.exe check src scripts tests tools app.py
+All checks passed!
+RUFF_CLEAN_EXIT=0
+
+> D:\GlaucoTrust\.venv\Scripts\ruff.exe check .
+(8 errors solely inside preserved env/kaggle/:
+  - env/kaggle/glaucotrust_kaggle_env_setup.ipynb: 7 items [E401 x2, I001 x3, UP017 x1, SIM105 x1]
+  - env/kaggle/verify_py312_env.py:70: 1 item [UP017])
+RUFF_DOT_EXIT=1
+
+> D:\GlaucoTrust\.venv\Scripts\pytest.exe -q
+....................................                                     [100%]
+PLAIN_PYTEST_EXIT=0
+```
+
+### Earlier Failed CI Run — Preserved as History (`be47849`, Run `50969555472`)
+```text
+completed	failure	feat(wp1): scaffold repo, lock file, CI, D14 contracts, stub pipeline…	CI	main	push	50969555472	46s	2026-12-22T04:10:06Z
+ERROR collecting tests/api/test_api.py
+  tests/api/test_api.py:13: in <module>
+    from tests.fixtures.synthetic import make_jpeg_with_exif_bytes, make_png_bytes
+  E   ModuleNotFoundError: No module named 'tests'
+ERROR collecting tests/integration/test_stub_pipeline.py
+  tests/integration/test_stub_pipeline.py:16: in <module>
+    from tests.fixtures.synthetic import make_png_bytes
+  E   ModuleNotFoundError: No module named 'tests'
+ERROR collecting tests/unit/test_contracts.py
+  tests/unit/test_contracts.py:35: in <module>
+    from tests.fixtures.synthetic import make_jpeg_with_exif_bytes, make_png_bytes
+  E   ModuleNotFoundError: No module named 'tests'
+Interrupted: 3 errors during collection
+##[error]Process completed with exit code 2.
+```
+*(Root cause: prior local verification used `python -m pytest` which puts `.` on `sys.path`; plain `pytest -q` lacked `pythonpath = ["."]` in `pyproject.toml`.)*
+
+### Earlier Local Fresh-Copy Run (`be47849`, `python -m pytest` — History Only)
 ```text
 > uv venv --python 3.12.15 <scratch>/venv
 > uv pip install --python <scratch>/venv/Scripts/python.exe -r <scratch>/repo/requirements-lock.txt
@@ -83,13 +120,11 @@ FRESH_PYTEST_EXIT=0
 |---|---|---|
 | Repo structure matching Master Plan §8 (`src/glaucotrust/*`, `tests/*`, `configs/`, `app.py`, `README.md`) | **`PASS`** | Verified in fresh-copy tree above |
 | `pyproject.toml` & exact `requirements-lock.txt` (Python `3.12.15`) | **`PASS`** | `pyproject.toml`, `requirements-lock.txt` (`21` cross-platform pins; Kaggle CUDA 13.0 lock at `env/kaggle/evidence/requirements-kaggle-py312.lock`) |
-| Fresh-copy install from `requirements-lock.txt` + `--no-deps -e .` | **`PASS`** | Raw output above (`22` packages + `glaucotrust==0.1.0` on Python `3.12.15`) |
-| CI workflow (`.github/workflows/ci.yml`) with Git hygiene guard, `ruff`, and `pytest -q` | **`PASS`** *(file added)* / **`NOT RUN`** *(remote GitHub Actions)* | `.github/workflows/ci.yml` (will execute automatically on push to `main`) |
-| Approved `D14` contracts & all 8 §7 module Protocols | **`PASS`** | `src/glaucotrust/contracts/`, `tests/unit/test_contracts.py` (`6` passed) |
-| Stub pipeline & exact 12-column SQLite `predictions` table + 24h cleanup | **`PASS`** | `src/glaucotrust/services/`, `tests/integration/test_stub_pipeline.py` (`2` passed) |
-| Flask API endpoints & full §7 error table (`400`/`413`/`415`/`422`/`503`/`500`, CSRF, artifacts, health, model-info) | **`PASS`** | `src/glaucotrust/api/app.py`, `tests/api/test_api.py` (`7` passed) |
-| `ruff check src scripts tests app.py` clean | **`PASS`** | `All checks passed!` (`FRESH_RUFF_EXIT=0`) |
-| `pytest -q` passes (all unit + integration + API tests) | **`PASS`** | `36 passed in 4.03s` (`FRESH_PYTEST_EXIT=0`) |
+| Fresh `git clone` install & plain `pytest -q` (post-fix commit) | **`NOT RUN`** *(pending push)* | Will execute immediately after pushing this commit; **not marked `PASS` until raw output is recorded** |
+| CI workflow (`.github/workflows/ci.yml`) remote GitHub Actions run | **`NOT RUN`** *(prior `be47849` run `50969555472` **`FAIL`**)* | Prior failure preserved above; awaiting new run after push |
+| `ruff check src scripts tests tools app.py` clean | **`PASS`** | `All checks passed!` (`RUFF_CLEAN_EXIT=0`) |
+| `ruff check .` (entire repo) | **`FAIL`** *(expected — evidence preserved)* | Flags 8 items solely in `env/kaggle/` (`glaucotrust_kaggle_env_setup.ipynb`, `verify_py312_env.py`), intentionally left untouched as historical evidence |
+| Local plain `pytest -q` (existing `.venv`) | **`PASS`** | `.................................... [100%]` (`PLAIN_PYTEST_EXIT=0`) |
 | No training/model code, no stub results in `reports/`, no data/checkpoints in Git | **`PASS`** | `models/` docstring-only; `reports/` has zero stub predictions; `.gitignore` covers `/data/raw/` |
 | `REFUGE1` (`D1`/`D2`) prerequisite (G0 condition, due **before WP3**) | **`BLOCKED`** | Pending human registration & download before WP3 |
 | `D11` missing/empty/corrupt annotation rules (due **before WP3**) | **`NOT RUN`** | Remains **`PROPOSED`** in `reports/WP1_DECISION_PROPOSALS.md` |
@@ -102,8 +137,8 @@ FRESH_PYTEST_EXIT=0
 ## Deviations
 1. **Schedule slippage (`D15`):** Execution date is `2026-12-22`, past Master Plan WP1 dates (`14–20 Dec 2026`). Master Plan dates untouched.
 2. **Core vs `[ml]` dependency split:** `pyproject.toml` puts the lightweight API/contracts/preprocessing stack in core dependencies (locked in `requirements-lock.txt`) and heavy GPU ML packages (`torch`, `timm`, `segmentation-models-pytorch`, `opencv-python-headless`, `grad-cam`, etc.) in `[ml]` extra (full CUDA 13.0 exact lock stays in `env/kaggle/evidence/requirements-kaggle-py312.lock`) so CI installs cleanly in seconds without multi-GB CUDA wheels.
-3. **CI `ruff` scope:** Checks `src scripts tests app.py` (leaving pre-existing `tools/verify_raw_datasets.py:345` `UP017` untouched to preserve commit `1e8b280`).
-4. **Fresh-copy verification note:** Verified locally via isolated copy of repo (excluding `.git`/`.venv`/`data/raw`) + brand-new Python `3.12.15` venv; GitHub Actions CI will verify a true fresh `git clone` on Ubuntu upon push.
+3. **CI `ruff` scope:** Checks `src scripts tests tools app.py`. Running `ruff check .` still flags **8** items solely inside `env/kaggle/` (`glaucotrust_kaggle_env_setup.ipynb` and `verify_py312_env.py`), which are intentionally left untouched as historical evidence.
+4. **Fresh-clone verification:** Earlier `be47849` local check mistakenly ran `python -m pytest` instead of plain `pytest -q` and failed in CI (`50969555472`). Remediation commit adds `pythonpath = ["."]`; true fresh `git clone` + plain `pytest -q` and remote CI verification run immediately after push.
 
 ## Not done / problems
 - No `WP2` manifest/split code started (`data/manifests/`, `data/splits/` still empty).

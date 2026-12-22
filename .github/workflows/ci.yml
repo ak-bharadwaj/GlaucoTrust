@@ -40,7 +40,7 @@ jobs:
           pip install --no-deps -e .
 
       - name: Run ruff
-        run: ruff check src scripts tests app.py
+        run: ruff check src scripts tests tools app.py
 
       - name: Run pytest (stub pipeline only)
         run: pytest -q

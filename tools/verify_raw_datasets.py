@@ -20,7 +20,7 @@ import json
 import stat
 import sys
 import zipfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -342,7 +342,7 @@ def main() -> int:
 
     raw_root: Path = args.raw_root
     report = {
-        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+        "timestamp_utc": datetime.now(UTC).isoformat(),
         "raw_root": str(raw_root),
         "mode": "read_only_validation",
         "excluded_dataset_warnings": check_excluded(raw_root),
