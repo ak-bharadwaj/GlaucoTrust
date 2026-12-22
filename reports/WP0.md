@@ -1,21 +1,34 @@
-# GlaucoTrust — WP0 Report (Python 3.12.15 Verified; Data-Dependent Checks Pending)
+# GlaucoTrust — WP0 Report (PAPILA v2 Reconciled & Verified; REFUGE1 & D6 Benchmark Pending)
 
-WP / commit: WP0 (dataset-independent implementation, Python 3.12.15 verification & WP1 decision proposals complete; data-dependent WP0 still BLOCKED) / HEAD 57fa9b6 (uncommitted edits to reports/WP0.md + untracked reports/WP1_DECISION_PROPOSALS.md)
+WP / commit: WP0 (PAPILA v2 downloaded, GPL 3.0 academic use confirmed PERMITTED, 244/488/333-87-68 reconciled; REFUGE1, D3 quota check & D6 benchmark still pending) / prior HEAD 27cc1cc
 
-> **IMPORTANT:** **WP0 is NOT complete and G0 is NOT ready.** `data/raw/` is empty (`0` items). Missing real datasets, unconfirmed human dataset permissions (`D1`), archive checksums, 244-patient/488-eye reconciliation, Kaggle UI quota check (`D3`), and execution of the `D6` Tesla T4 benchmark remain **`BLOCKED`** or **`NOT RUN`**.
+> **IMPORTANT:** **WP0 is NOT complete and G0 is NOT ready.** `REFUGE1` registration/download (`D1`/`D2`), Kaggle UI quota check (`D3`), and execution of the `D6` Tesla T4 benchmark remain **`BLOCKED`** or **`NOT RUN`**.
 
 ---
 
 ## Files changed
-- **Uncommitted in this turn (documentation only):**
-  - `reports/WP1_DECISION_PROPOSALS.md` (new — `PROPOSED` resolutions for pending `D9`, `D14`, and `D11` items; **NOT approved**; updated `2026-12-22` with `class_order: ["healthy", "glaucoma", "suspect"]`, unified `D9` `"rejected_no_pred"` + lowest-confidence `0.0` AURC ranking with tie-averaging only, refined `D11` section `C` predicted-mask & localisation-failure rules, and `policy.yaml` `review_bounds_source: "run_train_fundus_mask_p01_p99"`; logged as a deviation from `D7` below)
-  - `reports/WP0.md` (updated — exact Master Plan §11 headings, Task 1 read-only status output, Task 2 `BLOCKED`, `D7` deviation note, restored raw evidence, and `2026-12-22` proposal-revision log)
-- **Previously committed WP0 files (HEAD `57fa9b6`, pushed to `origin/main`):**
-  - `scripts/audit.py` (line-by-line review; 10 defects/edge cases fixed; no `imagehash`/`pHash` per `D8`; never emits clinical measurements)
-  - `tests/unit/test_audit.py` (15 synthetic `tmp_path` unit tests)
-  - `scripts/benchmark_d6.py` (reproducible `D6` `efficientnet_b0` FP32 benchmark script; **`PREPARED — NOT RUN`**)
-  - `tests/unit/test_benchmark_d6.py` (4 pure-logic & CLI-guard unit tests)
-- **Untouched:** `docs/GlaucoTrust Master Plan.md`, `GlaucoTrust_Antigravity_Execution_Playbook.md`, `docs/DECISIONS.md`, `tools/download_papila_v2.py`, `tools/verify_raw_datasets.py`, `env/kaggle/evidence/`, `data/raw/` (empty). No WP1 code, no model/pipeline code, no training, no datasets, no checkpoints.
+- `docs/DECISIONS.md` (added **`D16`** only — human-approved handling of the `11` `" 2.txt"` PAPILA v2 contour copies differing only in `CRLF` vs `LF` line endings; `D1–D15` untouched)
+- `scripts/audit.py` (added 3-row multi-level XLSX header parsing in `read_xlsx_rows()` without hardcoding counts or changing labels/thresholds; still fails if `ID` or `Diagnosis` column is missing)
+- `tests/unit/test_audit.py` (added `test_papila_three_row_xlsx_header_and_missing_required_columns` using minimal stdlib OOXML fixture in `tmp_path`; total `20` unit tests)
+- `reports/WP0.md` (recorded PAPILA v2 `PERMITTED` GPL 3.0 confirmation, `README.md` `PAPILAv1.1` / no-`LICENSE` notes, `D16` summary, preserved earlier `AUDIT_EXIT=1` `FAIL` output as history, and appended new real-data `PASS` reconciliation output + `pytest`/`ruff`)
+- *(Previously committed WP0 files: `reports/WP1_DECISION_PROPOSALS.md` at `27cc1cc`, `scripts/benchmark_d6.py` & `tests/unit/test_benchmark_d6.py` at `57fa9b6`.)*
+- **Untouched:** `docs/GlaucoTrust Master Plan.md`, `GlaucoTrust_Antigravity_Execution_Playbook.md`, `tools/download_papila_v2.py`, `tools/verify_raw_datasets.py`, `env/kaggle/evidence/`, all raw files in `data/raw/papila/` (gitignored; nothing deleted or renamed). No WP1 code, no Kaggle run, no training, no datasets committed.
+
+---
+
+## PAPILA v2 Licence & Provenance Confirmation (`2026-12-22`)
+- **Human confirmation:** **`PERMITTED`** — human confirmed academic use of PAPILA v2 under **GPL 3.0**.
+- **Archive downloaded & verified (`tools/download_papila_v2.py`):**
+  - Source / DOI: `https://ndownloader.figshare.com/files/35013982` (`10.6084/m9.figshare.14798004.v2`)
+  - Path: `D:\GlaucoTrust\data\raw\papila\PAPILA.zip` (preserved intact alongside extracted directory)
+  - Size: `590,857,635` bytes (`size_match: true`)
+  - MD5: `7d73fc5157d44b221a62ed5a4baf3779` (`md5_match: true`)
+  - SHA-256: `15B053DFF496BC8E53EB8A8D0707EF73BA3D56C988EEA92B65832C9C82852A7D`
+  - ZIP safety/CRC (`tools/verify_raw_datasets.py`): `zip_readable: true`, `crc_ok: true`, `bad_crc_member: null`, `unsafe_members: []`, `file_member_count: 2969`, `uncompressed_bytes: 618217486`
+- **Archive contents caveats (recorded transparently):**
+  - **No `LICENSE` file** is included inside `PAPILA.zip`.
+  - The internal `README.md` reads `# PAPILAv1.1` (plus the paper citation sentence), although the downloaded archive is the official **Figshare v2** release (`10.6084/m9.figshare.14798004.v2`).
+  - `ExpertsSegmentations/Contours/` contains `1,963` `.txt` files: all `1,952` canonical contour files (`488 × 4`) plus `11` `" 2.txt"` copies differing **solely in `CRLF` vs `LF` line endings** (`0` point differences; normalized bytes identical across `11/11`). Per approved **`docs/DECISIONS.md` `D16`**, code uses the original files and ignores the `" 2.txt"` copies; no raw files were deleted or renamed.
 
 ---
 
@@ -44,12 +57,146 @@ WP / commit: WP0 (dataset-independent implementation, Python 3.12.15 verificatio
 | 8 | `audit_papila` | Scanned all subdirectories (including `HelpCode/` plots) causing false orphan/missing-contour failures; ignored `orphan_images` in `reconcile_ok`; didn't skip Excel `~$` lock files; substring directory checks; unextracted `PAPILA.zip` reported `FAIL` instead of `NOT RUN`. | Scoped `img_files` to `FundusImages/` when present (reporting external images separately); enforced `not orphan_images`; skipped `~$` files; matched directory names by exact path component; reported `NOT RUN` for unextracted archive-only state. | `test_papila_archive_only_and_fundus_scoping` |
 | 9 | `audit_refuge1` | Checked only `training > 0` (did not verify `400/400/400` + `400` training masks); treated archive-only state as `FAIL`; bucketed unclassified files as `"other"`. | Aligned buckets (`training`, `offline_test`, `online_test`, `test_unclassified`, `unclassified`) and mask detection with `tools/verify_raw_datasets.py`; added `refuge1_subset_counts` check; reported `NOT RUN` for unextracted archives. | `test_refuge1_archive_only_and_subset_counts_and_nested_exclusions` |
 | 10 | `audit_exclusions` | Checked only immediate children of `data/raw/`; missed nested excluded datasets/archives. | Recursive scan matching token-bounded `g1020`/`refuge2` on directory names and archive extensions (ignoring benign `.txt` notes). | `test_refuge1_archive_only_and_subset_counts_and_nested_exclusions` |
+| 11 | `read_xlsx_rows` | Single-row header assumption failed on real PAPILA v2 3-row multi-level header (`Row 1` empty `A1`, `Row 2` sub-headers, `Row 3` `['ID']`, `Row 4+` data). | Added general 3-row header merge when `A1` & `A2` are empty and `Row 3` holds a single non-numeric label; keeps hard-fail when `ID` or `Diagnosis` is missing; zero hardcoded counts. | `test_papila_three_row_xlsx_header_and_missing_required_columns` |
 
 *(Confirmed unchanged: `imagehash`/`pHash` absent per `D8`; `label_raw` preserved; `clinical_measurements_emitted: false`.)*
 
 ---
 
 ## Commands run and raw unedited output (tail)
+
+### `2026-12-22` — Real PAPILA v2 Verification (After 3-Row XLSX Header Fix)
+```text
+> D:\GlaucoTrust\.venv\Scripts\python.exe -m py_compile scripts/audit.py tests/unit/test_audit.py
+PY_COMPILE_EXIT=0
+
+> D:\GlaucoTrust\.venv\Scripts\python.exe -m ruff check scripts tests
+All checks passed!
+RUFF_EXIT=0
+
+> D:\GlaucoTrust\.venv\Scripts\python.exe -m pytest -q tests/unit
+....................                                                     [100%]
+20 passed in 1.19s
+PYTEST_EXIT=0
+
+> D:\GlaucoTrust\.venv\Scripts\python.exe scripts/audit.py --raw-root D:\GlaucoTrust\data\raw
+{
+  "timestamp_utc": "2026-12-22T03:23:36.797966+00:00",
+  "python_version": "3.12.15",
+  "raw_root": "D:\\GlaucoTrust\\data\\raw",
+  "phash_deferred_to": "WP2 (docs/DECISIONS.md D8)",
+  "overall_status": "BLOCKED",
+  "checks": [
+    {
+      "name": "dataset_exclusions",
+      "status": "PASS",
+      "detail": "Excluded datasets absent (G1020 unavailable / REFUGE1-only fallback; REFUGE2 excluded per D2).",
+      "evidence": {
+        "g1020_status": "UNAVAILABLE (REFUGE1-only fallback applied per Master Plan \u00a74)",
+        "refuge2_status": "EXCLUDED (per docs/DECISIONS.md D2)",
+        "unexpected_present": {}
+      }
+    },
+    {
+      "name": "papila_version_checksum",
+      "status": "PASS",
+      "detail": "PAPILA.zip matches official v2 size and MD5.",
+      "evidence": {
+        "path": "D:\\GlaucoTrust\\data\\raw\\papila\\PAPILA.zip",
+        "size_bytes": 590857635,
+        "expected_size_bytes": 590857635,
+        "md5": "7d73fc5157d44b221a62ed5a4baf3779",
+        "expected_md5": "7d73fc5157d44b221a62ed5a4baf3779",
+        "sha256": "15B053DFF496BC8E53EB8A8D0707EF73BA3D56C988EEA92B65832C9C82852A7D"
+      }
+    },
+    {
+      "name": "papila_images",
+      "status": "PASS",
+      "detail": "Checked 488 image(s): 488 readable, 0 corrupt.",
+      "evidence": {
+        "total": 488,
+        "readable": 488,
+        "corrupt": [],
+        "scoped_to_fundus_images_dir": true,
+        "extra_images_outside_fundus_dir_count": 488
+      }
+    },
+    {
+      "name": "papila_reconciliation",
+      "status": "PASS",
+      "detail": "Reconciled 244 patients / 488 eyes with raw class counts {'2': 68, '1': 87, '0': 333} and complete annotations.",
+      "evidence": {
+        "unique_patients": 244,
+        "expected_patients": 244,
+        "total_eye_records": 488,
+        "expected_eyes": 488,
+        "class_counts_raw": {
+          "2": 68,
+          "1": 87,
+          "0": 333
+        },
+        "expected_class_counts_raw": {
+          "0": 333,
+          "1": 87,
+          "2": 68
+        },
+        "label_map": {
+          "0": "healthy",
+          "1": "glaucoma",
+          "2": "suspect"
+        },
+        "pairing": {
+          "unique_patients": 244,
+          "total_records": 488,
+          "missing_od_patients": [],
+          "missing_os_patients": [],
+          "duplicate_patient_eye_pairs": [],
+          "invalid_eye_values": [],
+          "all_paired_ok": true
+        },
+        "parse_errors": [],
+        "missing_images_for_records": [],
+        "orphan_images_without_record": [],
+        "contour_file_count": 1963,
+        "missing_contour_count": 0,
+        "missing_contour_samples": [],
+        "clinical_measurements_emitted": false
+      }
+    },
+    {
+      "name": "refuge1_presence",
+      "status": "BLOCKED",
+      "detail": "REFUGE1 directory missing or empty at D:\\GlaucoTrust\\data\\raw\\refuge1 (awaiting D1 human registration & download).",
+      "evidence": null
+    },
+    {
+      "name": "d6_classifier_benchmark",
+      "status": "NOT RUN",
+      "detail": "EfficientNet-B0 FP32 benchmark not executed (requires real datasets & Tesla T4).",
+      "evidence": null
+    }
+  ]
+}
+AUDIT_EXIT=2
+```
+
+### Earlier Real-Data Run — `FAIL` (Preserved as History, `2026-12-22T03:20:08Z`)
+```text
+> D:\GlaucoTrust\.venv\Scripts\python.exe scripts/audit.py --raw-root D:\GlaucoTrust\data\raw
+overall_status: "FAIL" (AUDIT_EXIT=1)
+papila_version_checksum: PASS (590857635 B, MD5 7d73fc5157d44b221a62ed5a4baf3779, SHA-256 15B053DFF496BC8E53EB8A8D0707EF73BA3D56C988EEA92B65832C9C82852A7D)
+papila_images: PASS (488 readable, 0 corrupt, extra_images_outside_fundus_dir_count: 488)
+papila_reconciliation: FAIL
+  unique_patients: 0, total_eye_records: 0, class_counts_raw: {}
+  parse_errors:
+    - "Clinical file patient_data_od.xlsx missing required ID/diagnosis columns (found headers: ['', 'Age', 'Gender', 'Diagnosis', 'Refractive_Defect', 'Phakic/Pseudophakic', 'IOP', 'Pachymetry', 'Axial_Length', 'VF_MD'])"
+    - "Clinical file patient_data_os.xlsx missing required ID/diagnosis columns (found headers: ['', 'Age', 'Gender', 'Diagnosis', 'Refractive_Defect', 'Phakic/Pseudophakic', 'IOP', 'Pachymetry', 'Axial_Length', 'VF_MD'])"
+  contour_file_count: 1963, missing_contour_count: 0
+refuge1_presence: BLOCKED
+d6_classifier_benchmark: NOT RUN
+```
+*(Root cause: single-row header assumption did not match PAPILA v2's 3-row XLSX header. Fixed in `scripts/audit.py` without changing counts, labels, or thresholds.)*
 
 ### Task 1 — Read-only status (`2026-12-21`)
 ```text
@@ -204,23 +351,23 @@ REFUGE1_TRAIN_MASK_VALS= [0, 128, 255]
 
 | Criterion | Status | Evidence File / Reason |
 |---|---|---|
-| Local Python `3.12.15` verification (`py_compile`, `ruff`, `pytest`) | **`PASS`** | `D:\GlaucoTrust\.venv\Scripts\python.exe` (`3.12.15`); `PY_COMPILE_EXIT=0`, `RUFF_WP0_EXIT=0`, `19 passed in 0.72s` |
-| WP0 audit script reviewed & hardened (`scripts/audit.py`, SHA-256 only per `D8`) | **`PASS`** | `scripts/audit.py` (`57fa9b6`; 10 defects fixed; no `imagehash`; `label_raw` preserved) |
-| WP0 unit tests (`15` audit + `4` benchmark guard tests, `tmp_path` only) | **`PASS`** | `tests/unit/test_audit.py`, `tests/unit/test_benchmark_d6.py` (`19 passed`) |
+| Local Python `3.12.15` verification (`py_compile`, `ruff`, `pytest`) | **`PASS`** | `D:\GlaucoTrust\.venv\Scripts\python.exe` (`3.12.15`); `PY_COMPILE_EXIT=0`, `RUFF_EXIT=0`, `20 passed in 1.19s` |
+| WP0 audit script reviewed & hardened (`scripts/audit.py`, SHA-256 only per `D8`) | **`PASS`** | `scripts/audit.py` (11 defects/quirks fixed incl. 3-row XLSX header; no `imagehash`; `label_raw` preserved) |
+| WP0 unit tests (`16` audit + `4` benchmark guard tests, `tmp_path` only) | **`PASS`** | `tests/unit/test_audit.py`, `tests/unit/test_benchmark_d6.py` (`20 passed in 1.19s`) |
 | `D6` benchmark execution script prepared (`scripts/benchmark_d6.py`) | **`PASS`** *(prepared)* / **`NOT RUN`** *(execution)* | `scripts/benchmark_d6.py` (Python `3.12` guard, FP32 primary, `--approve-amp` gate, real-data-only guard, `135×(5×t_head+40×t_full)/3600` projection) |
-| Acquisition & validation tools verified under Python `3.12.15` | **`PASS`** | `tools/download_papila_v2.py` refusal exit `2`; `tools/verify_raw_datasets.py` scratch test confirmed PAPILA, REFUGE1 `training`/`offline_test`/`online_test` + `{0, 128, 255}` masks, zip-slip/corrupt ZIP, `g1020`/`refuge2` exit `2` |
-| Dataset exclusion check (`G1020` unavailable / `REFUGE2` excluded) | **`PASS`** | `scripts/audit.py` output (`unexpected_present: {}`); `data/raw/` empty |
+| Acquisition & validation tools verified under Python `3.12.15` | **`PASS`** | `tools/download_papila_v2.py` downloaded & verified official v2; `tools/verify_raw_datasets.py` confirmed `crc_ok: true`, `unsafe_members: []` |
+| Dataset exclusion check (`G1020` unavailable / `REFUGE2` excluded) | **`PASS`** | `scripts/audit.py` output (`unexpected_present: {}`) |
 | Prior-art review & differences recorded (Wundram et al., MIDL 2024) | **`PASS`** | `reports/PRIOR_ART_REVIEW.md` (16 PDF pages + GitHub code reviewed) |
 | Kaggle Python `3.12.15` Tesla T4 environment verified | **`PASS`** | `env/kaggle/ENVIRONMENT_REPORT.md` v2, `env/kaggle/evidence/env_verification_py312.json` |
-| WP1 decision proposals documented (`D9`, `D14`, `D11` — all `PROPOSED`) | **`PASS`** | `reports/WP1_DECISION_PROPOSALS.md` (`docs/DECISIONS.md` NOT modified) |
-| Task 2 dataset presence (`PAPILA v2` & `REFUGE1` in `data/raw/`) | **`BLOCKED`** | `data/raw/` is empty (`0` items) |
-| PAPILA v2 official terms confirmed by human (`D1`) | **`BLOCKED`** | `reports/DATASET_PERMISSION_AUDIT.md` (`GPL 3.0+` UPCT/NLM; API `null` retained; visual check & download pending) |
-| REFUGE1 registration, terms & download (`400`/`400`/`400`, `D1`/`D2`) | **`BLOCKED`** | `reports/DATASET_PERMISSION_AUDIT.md` (FAQ verified; truthful non-anonymous registration & download pending) |
-| Actual archive checksums (SHA-256 / MD5 on real files) | **`NOT RUN`** | `D:\GlaucoTrust\data\raw\` is empty |
-| 244 patients / 488 eyes / `333-87-68` reconciliation on real PAPILA | **`NOT RUN`** | `D:\GlaucoTrust\data\raw\papila\` missing |
-| `D6` EfficientNet-B0 one-epoch FP32 benchmark & `60 GPU-h` rule applied | **`NOT RUN`** | Requires authorized real PAPILA data & Tesla T4; **zero synthetic timings invented** |
+| WP1 decision proposals documented (`D9`, `D14`, `D11` — all `PROPOSED`) | **`PASS`** | `reports/WP1_DECISION_PROPOSALS.md` (`docs/DECISIONS.md` `D1–D15` NOT modified) |
+| PAPILA v2 official terms confirmed by human (`D1`) | **`PASS`** | Human confirmed **`PERMITTED`** under **GPL 3.0** (`2026-12-22`); note ZIP has no `LICENSE` file & `README.md` reads `# PAPILAv1.1` |
+| Actual PAPILA v2 archive checksums (SHA-256 / MD5 / size) | **`PASS`** | `590,857,635` B, MD5 `7d73fc5157d44b221a62ed5a4baf3779`, SHA-256 `15B053DFF496BC8E53EB8A8D0707EF73BA3D56C988EEA92B65832C9C82852A7D` |
+| 244 patients / 488 eyes / `333-87-68` reconciliation on real PAPILA v2 | **`PASS`** | `scripts/audit.py` `2026-12-22T03:23:36Z` (`244` / `488` / `{0: 333, 1: 87, 2: 68}`, `0` corrupt, `0` missing contours) |
+| PAPILA `11` `" 2.txt"` duplicate contour copies (`D16`) | **`PASS`** | `docs/DECISIONS.md` `D16` (`CRLF` vs `LF` only, `0` point diffs; keep originals, ignore `" 2.txt"`, none deleted/renamed) |
+| REFUGE1 registration, terms & download (`400`/`400`/`400`, `D1`/`D2`) | **`BLOCKED`** | `data/raw/refuge1/` missing; truthful non-anonymous registration & download pending |
+| `D6` EfficientNet-B0 one-epoch FP32 benchmark & `60 GPU-h` rule applied | **`NOT RUN`** | Deferred until human go-ahead on Kaggle (private dataset + T4); **zero synthetic timings invented** |
 | Kaggle UI weekly GPU quota check (`30 h` docs vs `6 h` API, `D3`) | **`BLOCKED`** | Latest API `21600s` (`5.624 h` left, `2026-12-21`); UI check pending |
-| **G0 gate readiness** | **`BLOCKED`** | **NOT ready for G0 until all `BLOCKED` / `NOT RUN` items above finish** |
+| **G0 gate readiness** | **`BLOCKED`** | **NOT ready for G0 until `REFUGE1`, `D3` quota check, and `D6` benchmark finish** |
 
 ---
 
@@ -262,16 +409,13 @@ Full 16-page PDF + public code review already completed in `reports/PRIOR_ART_RE
 6. **Report status labels (`D15`):** Uses `PASS / FAIL / BLOCKED / NOT RUN`.
 
 ## Not done / problems
-- Real **PAPILA v2** archive not downloaded (`data/raw/papila/` missing) and human licence verification pending (`D1`).
 - Real **REFUGE1** archives not downloaded (`data/raw/refuge1/` missing) and truthful non-anonymous registration pending (`D1`/`D2`).
-- Task 2 dataset verification (`tools/verify_raw_datasets.py`, `scripts/audit.py` on real files) **`BLOCKED`**.
-- Real archive SHA-256/MD5 checksums **`NOT RUN`**.
-- 244-patient / 488-eye / `333-87-68` reconciliation on real PAPILA **`NOT RUN`**.
-- `D6` EfficientNet-B0 FP32 Tesla T4 benchmark **`NOT RUN`** (Kaggle steps intentionally deferred until datasets are present).
+- `D6` EfficientNet-B0 FP32 Tesla T4 benchmark **`NOT RUN`** (nothing run on Kaggle yet; awaiting human go-ahead).
 - Kaggle UI weekly quota discrepancy (`30 h` official docs vs `6 h` / `21600s` API) unresolved (`D3`).
+- `PAPILA.zip` has no `LICENSE` file inside and its `README.md` reads `# PAPILAv1.1` (downloaded from official Figshare v2 `10.6084/m9.figshare.14798004.v2`).
 - `tests/unit/*.py` uses temporary synthetic fixtures only; zero synthetic outputs placed in `reports/`.
 
 ## Questions for the human
-1. Complete Steps 1–3 in `reports/HUMAN_ACTION_PACKET.md` (PAPILA v2 visual licence confirmation & download; REFUGE1 truthful non-anonymous registration & download; Kaggle UI quota & Active Events check).
-2. Confirm whether `reports/WP1_DECISION_PROPOSALS.md` (all items `PROPOSED`) looks ready for approval prior to WP1/WP3, including `class_order: ["healthy", "glaucoma", "suspect"]`.
-3. Once real datasets are placed in `D:\GlaucoTrust\data\raw\`, authorize Task 2 verification and the Kaggle private-dataset `D6` FP32 benchmark steps.
+1. Complete **REFUGE1** truthful non-anonymous registration & download (`D1`/`D2`) and the Kaggle UI **Settings → Quotas / Active Events** check (`D3`).
+2. Confirm when you are ready to upload `PAPILA.zip` as a **private** Kaggle dataset and run `scripts/benchmark_d6.py` (`--precision fp32`, now unblocked on the 3-row XLSX header via `scripts/audit.py`).
+3. Before WP1/WP3 (not blocking WP0), review/approve the **`PROPOSED`** items in `reports/WP1_DECISION_PROPOSALS.md`.

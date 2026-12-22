@@ -183,12 +183,43 @@ def read_xlsx_rows(path: Path) -> list[dict[str, str]]:
 
     if not grid:
         return []
-    headers = [h.strip() for h in grid[0]]
+
+    # Support PAPILA's 3-row multi-level header layout without hardcoding counts
+    # or weakening missing-column checks:
+    #   Row 1: ['', 'Age', ..., 'Diagnosis', 'Refractive_Defect', ...]
+    #   Row 2: ['', 'Age', ..., 'Diagnosis', 'dioptre_1', 'dioptre_2', ...]
+    #   Row 3: ['ID']
+    #   Row 4+: data rows
+    header_row_count = 1
+    row0_a1_empty = len(grid[0]) > 0 and grid[0][0].strip() == ""
+    row1_a1_empty = len(grid) >= 2 and (not grid[1] or grid[1][0].strip() == "")
+    if row0_a1_empty and row1_a1_empty and len(grid) >= 3:
+        header_row_count = 2
+        row2 = grid[2]
+        row2_a1 = row2[0].strip() if row2 else ""
+        # Include a 3rd header row only when it holds a single non-numeric label (e.g. 'ID').
+        if (
+            len(row2) == 1
+            and row2_a1
+            and not row2_a1.startswith("#")
+            and not re.fullmatch(r"\d+(?:\.\d+)?", row2_a1)
+            and not row2_a1.upper().startswith("RET")
+        ):
+            header_row_count = 3
+
+    max_width = max(len(r) for r in grid[:header_row_count])
+    headers: list[str] = [""] * max_width
+    for hrow in grid[:header_row_count]:
+        for i, cell in enumerate(hrow):
+            val = cell.strip()
+            if val:
+                headers[i] = val
+
     rows: list[dict[str, str]] = []
-    for raw in grid[1:]:
+    for raw in grid[header_row_count:]:
         if not any(cell.strip() for cell in raw):
             continue
-        rows.append({headers[i]: (raw[i] if i < len(raw) else "") for i in range(len(headers))})
+        rows.append({headers[i]: (raw[i] if i < len(headers) and i < len(raw) else "") for i in range(len(headers))})
     return rows
 
 

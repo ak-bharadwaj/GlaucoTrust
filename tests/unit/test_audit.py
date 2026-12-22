@@ -381,3 +381,83 @@ def test_refuge1_archive_only_and_subset_counts_and_nested_exclusions(tmp_path: 
     assert excl_res.status == "FAIL"
     assert "g1020" in excl_res.evidence["unexpected_present"]
     assert "refuge2" in excl_res.evidence["unexpected_present"]
+
+
+def _write_minimal_xlsx(path: Path, rows: list[list[str]]) -> None:
+    """Create a minimal OOXML .xlsx file inside tmp_path using stdlib zipfile only."""
+    import xml.sax.saxutils as sx
+    import zipfile
+
+    def _col_name(idx: int) -> str:
+        name = ""
+        n = idx + 1
+        while n:
+            n, rem = divmod(n - 1, 26)
+            name = chr(ord("A") + rem) + name
+        return name
+
+    row_xml: list[str] = []
+    for r_idx, r in enumerate(rows, start=1):
+        cells_xml: list[str] = []
+        for c_idx, val in enumerate(r):
+            ref = f"{_col_name(c_idx)}{r_idx}"
+            esc = sx.escape(val)
+            cells_xml.append(f'<c r="{ref}" t="inlineStr"><is><t>{esc}</t></is></c>')
+        row_xml.append(f'<row r="{r_idx}">{"".join(cells_xml)}</row>')
+
+    sheet_xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        f'<sheetData>{"".join(row_xml)}</sheetData>'
+        "</worksheet>"
+    )
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(path, "w") as zf:
+        zf.writestr("xl/worksheets/sheet1.xml", sheet_xml)
+
+
+def test_papila_three_row_xlsx_header_and_missing_required_columns(tmp_path: Path) -> None:
+    # Valid 3-row multi-level header matching real PAPILA XLSX layout
+    header_rows = [
+        ["", "Age", "Gender", "Diagnosis", "Refractive_Defect", "", ""],
+        ["", "Age", "Gender", "Diagnosis", "dioptre_1", "dioptre_2", "astigmatism"],
+        ["ID"],
+    ]
+    valid_od = tmp_path / "patient_data_od.xlsx"
+    valid_os = tmp_path / "patient_data_os.xlsx"
+    _write_minimal_xlsx(
+        valid_od,
+        [*header_rows, ["#002", "55", "0", "2", "0", "0", "0"], ["#004", "62", "1", "0", "0", "0", "0"]],
+    )
+    _write_minimal_xlsx(
+        valid_os,
+        [*header_rows, ["#002", "55", "0", "1", "0", "0", "0"], ["#004", "62", "1", "0", "0", "0", "0"]],
+    )
+    records, errors = audit.parse_clinical_records([valid_od, valid_os])
+    assert errors == []
+    assert len(records) == 4
+    assert {r["patient_id"] for r in records} == {"RET002", "RET004"}
+    assert {r["eye"] for r in records} == {"OD", "OS"}
+    assert [r["label_raw"] for r in records] == ["2", "0", "1", "0"]
+
+    # Missing ID row (row 3 empty) MUST still fail
+    no_id = tmp_path / "no_id_od.xlsx"
+    _write_minimal_xlsx(no_id, [header_rows[0], header_rows[1], ["#002", "55", "0", "2", "0", "0", "0"]])
+    recs_noid, errs_noid = audit.parse_clinical_records([no_id])
+    assert recs_noid == []
+    assert any("missing required ID/diagnosis columns" in e for e in errs_noid)
+
+    # Missing Diagnosis column MUST still fail
+    no_diag = tmp_path / "no_diag_od.xlsx"
+    _write_minimal_xlsx(
+        no_diag,
+        [
+            ["", "Age", "Gender", "IOP"],
+            ["", "Age", "Gender", "Pneumatic"],
+            ["ID"],
+            ["#002", "55", "0", "18"],
+        ],
+    )
+    recs_nodiag, errs_nodiag = audit.parse_clinical_records([no_diag])
+    assert recs_nodiag == []
+    assert any("missing required ID/diagnosis columns" in e for e in errs_nodiag)

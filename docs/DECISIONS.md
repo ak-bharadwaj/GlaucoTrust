@@ -26,6 +26,7 @@
 | **D13** | Calibration, ECE, C1 shuffle & R2 order | **`APPROVED`** | §5.3, §6 | Specifies NLL scalar $T$, equal-width ECE, patient-level C1, raw R2 | Implemented in WP7 / WP8 |
 | **D14** | `evaluate_outer.py` & localisation-failure response | **`APPROVED — PARTIAL`** | §2 Rule 5, §4, §7, §9 | **Explicit approved refinement:** separate top-level referral structure when `prediction` is `null` | `evaluate_outer.py` assigned to WP4; **final API schema must be approved before WP1 contract tests** |
 | **D15** | Schedule slippage & report status labels | **`APPROVED`** | §9, §11 | Logs schedule slip without altering §9 dates; adds `BLOCKED`/`NOT RUN` (Playbook §3.E) | Apply in WP0+ reports; re-baseline dates after D3 |
+| **D16** | PAPILA v2 `11` `" 2.txt"` contour copies (`CRLF` vs `LF`) | **`APPROVED`** | §4, §9 (WP0/WP2) | Documents line-ending-only duplicates in official archive | Keep using original files; ignore `" 2.txt"` copies; never delete/rename raw files |
 
 ---
 
@@ -169,3 +170,21 @@
 - **Rationale:** Transparent reporting without silently editing Master Plan dates or mislabelling blocked/unrun items as `FAIL`.
 - **Decision:** **Record schedule slippage explicitly** as a deviation in `reports/WP0.md` and subsequent reports (Master Plan dates left untouched until re-baselined after D3). **Use `PASS / FAIL / BLOCKED / NOT RUN` status labels** in all WP reports.
 - **Deferred actions:** Re-baseline milestone dates after D3 quota verification.
+
+### D16 — PAPILA v2 Duplicate `" 2.txt"` Contour Copies (`CRLF` vs `LF`)
+- **Status:** **`APPROVED`** (`2026-12-22`, explicit human approval)
+- **Master Plan reference:** §4 (Data), §9 (WP0/WP2).
+- **Finding:** Inside the extracted official PAPILA v2 archive (`DOI 10.6084/m9.figshare.14798004.v2`, `PAPILA.zip` SHA-256 `15B053DFF496BC8E53EB8A8D0707EF73BA3D56C988EEA92B65832C9C82852A7D`), `ExpertsSegmentations/Contours/` contains `1,963` `.txt` files: all `1,952` canonical contour files (`488 × 4`) plus `11` extra `" 2.txt"` copies:
+  1. `RET062OD_cup_exp2 2.txt` (orig `272 B` CRLF / dup `264 B` LF, `8` lines, `0` point diffs)
+  2. `RET073OS_cup_exp2 2.txt` (orig `272 B` CRLF / dup `264 B` LF, `8` lines, `0` point diffs)
+  3. `RET127OS_cup_exp2 2.txt` (orig `272 B` CRLF / dup `264 B` LF, `8` lines, `0` point diffs)
+  4. `RET129OS_cup_exp2 2.txt` (orig `408 B` CRLF / dup `396 B` LF, `12` lines, `0` point diffs)
+  5. `RET143OS_cup_exp2 2.txt` (orig `204 B` CRLF / dup `198 B` LF, `6` lines, `0` point diffs)
+  6. `RET160OD_cup_exp2 2.txt` (orig `340 B` CRLF / dup `330 B` LF, `10` lines, `0` point diffs)
+  7. `RET168OD_cup_exp2 2.txt` (orig `272 B` CRLF / dup `264 B` LF, `8` lines, `0` point diffs)
+  8. `RET172OS_cup_exp2 2.txt` (orig `272 B` CRLF / dup `264 B` LF, `8` lines, `0` point diffs)
+  9. `RET191OD_cup_exp2 2.txt` (orig `340 B` CRLF / dup `330 B` LF, `10` lines, `0` point diffs)
+  10. `RET276OD_cup_exp2 2.txt` (orig `374 B` CRLF / dup `363 B` LF, `11` lines, `0` point diffs)
+  11. `RET292OS_cup_exp1 2.txt` (orig `408 B` CRLF / dup `396 B` LF, `12` lines, `0` point diffs)
+- **Verification:** On all `11/11` pairs, raw SHA-256 differs solely because the original files use `CRLF` (`\r\n`) and the `" 2.txt"` copies use `LF` (`\n`). `orig.replace(b"\r\n", b"\n") == dup` is `True` and `DIFF_LINE_COUNT = 0` on all `11/11` pairs.
+- **Decision:** Keep using the **original** canonical files (without `" 2"`), ignore the `" 2.txt"` copies, and **do not delete or rename any raw file**.
