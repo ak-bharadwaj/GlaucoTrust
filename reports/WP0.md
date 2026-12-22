@@ -1,8 +1,8 @@
-# GlaucoTrust — WP0 Report (PAPILA v2 Reconciled & D6 FP32 Benchmark COMPLETE; REFUGE1 Pending)
+# GlaucoTrust — WP0 Report (G0 APPROVED — Conditional: REFUGE1 Pending Before WP3)
 
-WP / commit: WP0 (PAPILA v2 verified, D6 FP32 Tesla T4 benchmark COMPLETE -> KEEP_135_RUNS; REFUGE1 still BLOCKED) / prior HEAD d0f9585
+WP / commit: WP0 / G0 APPROVED (conditional: REFUGE1 D1/D2 must be resolved before any WP3 work; D9 & D14 approved; D11 remains PROPOSED) / prior HEAD f09d697
 
-> **IMPORTANT:** **WP0 is NOT complete and G0 is NOT ready.** `REFUGE1` registration/download (`D1`/`D2`) remains **`BLOCKED`**.
+> **G0 DECISION (`2026-12-22`):** **G0 is `APPROVED` (conditional)** — see `docs/DECISIONS.md` **`D17`**. Mandatory condition: **`REFUGE1` (`D1`/`D2`) is still pending and must be resolved before any WP3 work.** WP1 only is authorized. `D11` stays **`PROPOSED`** in `reports/WP1_DECISION_PROPOSALS.md`.
 
 ---
 
@@ -460,7 +460,7 @@ REFUGE1_TRAIN_MASK_VALS= [0, 128, 255]
 | Dataset exclusion check (`G1020` unavailable / `REFUGE2` excluded) | **`PASS`** | `scripts/audit.py` output (`unexpected_present: {}`) |
 | Prior-art review & differences recorded (Wundram et al., MIDL 2024) | **`PASS`** | `reports/PRIOR_ART_REVIEW.md` (16 PDF pages + GitHub code reviewed) |
 | Kaggle Python `3.12.15` Tesla T4 environment verified | **`PASS`** | `env/kaggle/ENVIRONMENT_REPORT.md` v2, `env/kaggle/evidence/env_verification_py312.json` |
-| WP1 decision proposals documented (`D9`, `D14`, `D11` — all `PROPOSED`) | **`PASS`** | `reports/WP1_DECISION_PROPOSALS.md` (`docs/DECISIONS.md` `D1–D15` NOT modified) |
+| WP1 decision proposals documented (`D9`, `D14`, `D11`) | **`PASS`** | **`D9` and `D14` `APPROVED` (`2026-12-22`, copied into `docs/DECISIONS.md`); `D11` remains `PROPOSED` in `reports/WP1_DECISION_PROPOSALS.md`** |
 | PAPILA v2 official terms confirmed by human (`D1`) | **`PASS`** | Human confirmed **`PERMITTED`** under **GPL 3.0** (`2026-12-22`); note ZIP has no `LICENSE` file & `README.md` reads `# PAPILAv1.1` |
 | Actual PAPILA v2 archive checksums (SHA-256 / MD5 / size) | **`PASS`** | `590,857,635` B, MD5 `7d73fc5157d44b221a62ed5a4baf3779`, SHA-256 `15B053DFF496BC8E53EB8A8D0707EF73BA3D56C988EEA92B65832C9C82852A7D` |
 | 244 patients / 488 eyes / `333-87-68` reconciliation on real PAPILA v2 | **`PASS`** | `scripts/audit.py` `2026-12-22T03:23:36Z` (`244` / `488` / `{0: 333, 1: 87, 2: 68}`, `0` corrupt, `0` missing contours) |
@@ -468,7 +468,7 @@ REFUGE1_TRAIN_MASK_VALS= [0, 128, 255]
 | REFUGE1 registration, terms & download (`400`/`400`/`400`, `D1`/`D2`) | **`BLOCKED`** | `data/raw/refuge1/` missing; truthful non-anonymous registration & download pending |
 | `D6` EfficientNet-B0 one-epoch FP32 benchmark & `60 GPU-h` rule applied | **`PASS`** | `reports/d6_benchmark_fp32.json` (`33.47 h <= 60.0 h` → **`KEEP_135_RUNS`**, seeds `11, 22, 33`; kernel v1, commit `d0f9585`, `FP32`, no AMP) |
 | Kaggle weekly GPU quota check (`D3`) | **`PASS`** | Live API now reports `totalTimeAllowed: "108000s"` = **`30.000 h/week`** (`29.581 h` remaining after benchmark; prior `6 h` discrepancy resolved) |
-| **G0 gate readiness** | **`BLOCKED`** | **NOT ready for G0 until `REFUGE1` (`D1`/`D2`) is registered & downloaded** |
+| **G0 gate readiness** | **`PASS` *(conditional)*** | **`APPROVED` (`2026-12-22`, `docs/DECISIONS.md` `D17`)** — condition: **`REFUGE1` (`D1`/`D2`) must be resolved before any WP3 work** |
 
 ---
 

@@ -11,7 +11,7 @@
 
 | ID | Title | Status | Master Plan Ref | Deviation / Clarification | Remaining Condition / Deferred Action |
 |---|---|---|---|---|---|
-| **D1** | Official dataset licences & permitted sources | **`BLOCKED`** | §2 Rule 8, §4 | Applies §4 REFUGE1-only fallback (G1020 unavailable) | **PAPILA v2 `GPL 3.0+` (API `null` discrepancy retained); REFUGE1 FAQ verified, registration/download pending; G1020 unavailable; human download pending** |
+| **D1** | Official dataset licences & permitted sources | **`BLOCKED`** *(REFUGE1 only)* | §2 Rule 8, §4 | Applies §4 REFUGE1-only fallback (G1020 unavailable) | **PAPILA v2 `PERMITTED` (GPL 3.0, verified & reconciled); G1020 unavailable; `REFUGE1` registration/download still pending — must be resolved before any WP3 work** |
 | **D2** | REFUGE1 only (REFUGE2 excluded) | **`APPROVED — CONDITIONAL`** | §4, §5.1, §10 | Clarifies REFUGE release | **Conditional on D1** (REFUGE1 registration/download, `400` train vs `800` test masks/patient-ID check); REFUGE2 excluded |
 | **D3** | 60 GPU-h threshold & Kaggle quota | **`APPROVED — CONDITIONAL`** | §6, §9 | None (preserves §6 60 GPU-h threshold) | **Official docs state typical 30 h/wk; API returns 6 h (`21600s`) — unresolved account-level discrepancy**; do not reduce runs without WP0 benchmark evidence |
 | **D4** | No PAPILA-informed tuning or retries at G1/G3 | **`APPROVED`** | §2 Rule 4, §9 (G1, G3) | **Explicit approved deviation/resolution:** enforces §2 Rule 4 over §9 G1/G3 retry wording | Enforced at G1 and G3; bug fixes / external-val-only only |
@@ -19,14 +19,15 @@
 | **D6** | WP0 EfficientNet-B0 classifier benchmark | **`APPROVED`** | §5.1, §6, §9 | Specifies underspecified benchmark protocol | FP32 primary; AMP optional comparison only; executed in WP0 after D1 |
 | **D7** | WP0 minimal file scope | **`APPROVED`** | §2 Rule 2, §8, §9 | Clarifies WP0 vs WP1 sequencing | Only `scripts/audit.py`, `tests/unit/test_audit.py`, `reports/WP0.md` in WP0; full repo/CI in WP1 |
 | **D8** | SHA-256 in WP0; `pHash` deferred to WP2 | **`APPROVED`** | §4, §9 | Aligns with Master Plan §9 (deviates from Playbook WP0 Task 4) | SHA-256 in WP0; 64-bit `pHash` (`Hamming ≤ 6`) deferred to WP2 |
-| **D9** | API `422` vs `rejected_quality` distinction | **`APPROVED — PARTIAL`** | §5.4, §7 | None for upload API | **Offline evaluation metric treatment remains PENDING — must be resolved before WP1** |
+| **D9** | API `422` vs `rejected_quality` & offline rejection metrics | **`APPROVED`** | §5.4, §6, §7 | None for upload API; unified offline rule approved `2026-12-22` | Implement in WP1/WP4/WP7/WP8 (`rejected_no_pred`, lowest confidence `0.0`, tie-averaging only) |
 | **D10** | Classifier training defaults | **`APPROVED — PARTIAL`** | §5.1, §6, §9 | Specifies underspecified defaults (`5+40`, `wd=1e-4`, `N/(3n_c)`, seed `42`) | **AMP requires separate explicit human approval** |
 | **D11** | Localiser & segmenter defaults | **`APPROVED — PARTIAL`** | §5.1 | Specifies Dice+BCE, padding, interp, split, annotation logging | **Final missing/empty/corrupt annotation edge-case rules must be recorded before WP3** |
 | **D12** | TTA & vCDR mathematical edge cases | **`APPROVED`** | §5.2 | Locks `ddof=0`, linear q, inclusive extent, black fill, bilinear prob warp, `0.5` | Implemented & hashed in WP6 (`n_valid >= 13/16`) |
 | **D13** | Calibration, ECE, C1 shuffle & R2 order | **`APPROVED`** | §5.3, §6 | Specifies NLL scalar $T$, equal-width ECE, patient-level C1, raw R2 | Implemented in WP7 / WP8 |
-| **D14** | `evaluate_outer.py` & localisation-failure response | **`APPROVED — PARTIAL`** | §2 Rule 5, §4, §7, §9 | **Explicit approved refinement:** separate top-level referral structure when `prediction` is `null` | `evaluate_outer.py` assigned to WP4; **final API schema must be approved before WP1 contract tests** |
+| **D14** | `evaluate_outer.py` & full API/manifest/artifact/`policy.yaml` schema | **`APPROVED`** | §2 Rule 5, §4, §7, §9 | **Explicit approved refinement:** top-level `referral` object; `class_order: ["healthy", "glaucoma", "suspect"]` | `evaluate_outer.py` assigned to WP4; schemas implemented in WP1 contract tests |
 | **D15** | Schedule slippage & report status labels | **`APPROVED`** | §9, §11 | Logs schedule slip without altering §9 dates; adds `BLOCKED`/`NOT RUN` (Playbook §3.E) | Apply in WP0+ reports; re-baseline dates after D3 |
 | **D16** | PAPILA v2 `11` `" 2.txt"` contour copies (`CRLF` vs `LF`) | **`APPROVED`** | §4, §9 (WP0/WP2) | Documents line-ending-only duplicates in official archive | Keep using original files; ignore `" 2.txt"` copies; never delete/rename raw files |
+| **D17** | G0 conditional approval (WP1 authorized) | **`APPROVED — CONDITIONAL`** | §2 Rule 1, §9 (G0) | Human approved G0 with explicit `REFUGE1` condition (`2026-12-22`) | **`REFUGE1` (`D1`/`D2`) must be resolved before any WP3 work**; WP1 authorized only |
 
 ---
 
@@ -103,12 +104,22 @@
 - **Deferred actions:** `pHash` duplicate check & human disposition deferred to WP2.
 
 ### D9 — API `422` vs `rejected_quality` & Offline Rejection Accounting
-- **Status:** **`APPROVED — PARTIAL`** *(offline evaluation metric treatment remains PENDING before WP1)*
-- **Master Plan reference:** §5.4 (lines 108–109), §7 (lines 154, 158, 162).
+- **Status:** **`APPROVED`** (`2026-12-22`, approved verbatim from `reports/WP1_DECISION_PROPOSALS.md` at `f09d697`)
+- **Master Plan reference:** §5.4 (lines 108–109), §6 (lines 135–136), §7 (lines 154, 158, 162).
 - **Evidence:** Master Plan line 162 reconciles upload API only (`422 BAD_DIMENSIONS` for `< 512 px` / `> 25 MP`; `200 rejected_quality` for near-black/near-white).
-- **Rationale:** Preserves §7 API contract verbatim while preventing silent sample dropping offline.
-- **Decision:** **Approve upload API distinction** (`422 BAD_DIMENSIONS` vs `200 rejected_quality`).
-- **Conditions / deferred actions:** **Offline evaluation metric treatment remains PENDING and must be formally documented and approved before WP1.**
+- **Decision:**
+  - **Upload API distinction approved:** `422 BAD_DIMENSIONS` for shorter side `< 512 px` or `> 25 MP`; `200 rejected_quality` for near-black/near-white images.
+  - **Unified offline evaluation rule (clean CV `B0`/`B1`/`M1`/`M2`/`C1` and `R2` corruptions; no silent dropping):**
+    1. Quality `review` eyes are kept and scored normally on their model output (forced referral applies only in referral/coverage reporting, per §5.3 & §5.4).
+    2. **Quality-rejected OR localisation-failed eyes (one unified rule):**
+       - Place in an explicit **`"rejected_no_pred"`** column in the confusion matrix.
+       - **Never assign a predicted class** (never default to `"healthy"`).
+       - Count as a **false negative for its true class** (keeping every eligible eye in the denominator for `recall`, `suspect recall`, `macro-F1`, and `balanced accuracy`).
+       - **Risk-coverage & AURC ranking:** assign lowest confidence (score `0.0`, referred first / accepted last). For confidence ties (including multiple rejected/failed eyes sharing confidence `0.0`), use **tie-averaging only** (average risk across all orderings of tied samples; report tie count).
+       - **Probabilistic calibration / ranking metrics (`ECE`, `Brier`, `OvR AUC`):** compute on predicted eyes only and explicitly print **`n_excluded_no_probs`** alongside every score (never impute fake probabilities).
+       - Report exact counts and IDs (`n_rejected_quality`, `n_bad_dimensions`, `n_undecodable`, `n_localization_failed`) and gate-specific rates (`reject_rate`, `review_rate`, `localisation_fail_rate`). Under `R2`, report end-to-end all-eye metrics as primary.
+    3. **Secondary passed-gate metrics (diagnostic only):** report alongside primary all-eye metrics (`predicted_n / total_n`), never alone.
+    4. Every model (`B0`, `B1`, `M1`, `M2`, `C1`, `R1`) evaluates on the exact same eye set and rejection/failure indicator (§9 WP7).
 
 ### D10 — Classifier Training Defaults
 - **Status:** **`APPROVED — PARTIAL`** *(AMP requires separate approval)*
@@ -153,15 +164,18 @@
   - R2 robustness: apply corruptions to **raw images before quality gate** and localiser; report reject/forced-referral rates and all-eye metrics (failed localisations counted as errors).
 - **Deferred actions:** Implemented in WP7 (C1) and WP8 (calibration, ECE, R2).
 
-### D14 — `evaluate_outer.py` Placement & Response Schema
-- **Status:** **`APPROVED — PARTIAL`** *(explicit approved refinement of §7 response shape; final API schema must be approved before WP1 contract testing)*
-- **Master Plan reference:** §2 Rule 5 (line 25), §4 (lines 55–57), §7 (lines 153–154, 166–173, 191), §9.
+### D14 — `evaluate_outer.py` Placement & Complete Response / Manifest / Artifact / `policy.yaml` Schema
+- **Status:** **`APPROVED`** (`2026-12-22`, approved verbatim from `reports/WP1_DECISION_PROPOSALS.md` at `f09d697`)
+- **Master Plan reference:** §2 Rule 5 (line 25), §4 (lines 42–58), §5.3–§5.5, §7 (lines 146, 150–173, 183, 187, 189, 191, 193), §9.
 - **Evidence:** `evaluate_outer.py` omitted from §9 table; §7 line 153 (*"prediction null, referred"*) conflicts with lines 168–169 (nesting `review_status`/`review_reasons` inside `prediction`).
-- **Rationale:** Ensures Rule 5 append-only `reports/test_ledger.csv` logging is explicitly owned and prevents dropping referral information when `prediction` is `null`.
 - **Decision:**
-  - Assign **`scripts/evaluate_outer.py`** to **WP4** (unit-tested for append-only ledger integrity).
-  - Localisation failure returns **`"prediction": null`** plus a **separate top-level referral field** (preserving `review_status` and `review_reasons`).
-- **Conditions / deferred actions:** **Final complete API schema** (exact top-level referral field name, manifest `role`/`dataset_version` enums, PNG artifact format, and `policy.yaml` schema) **must be approved before WP1 contract testing.**
+  - **`scripts/evaluate_outer.py`:** assigned to **WP4** (unit-tested for append-only `reports/test_ledger.csv` integrity).
+  - **Canonical `class_order`:** `["healthy", "glaucoma", "suspect"]` (index = PAPILA raw code `0, 1, 2`) **everywhere** — manifest `label_mapped`, model logits/weights, API JSON, `policy.yaml`, and bundle `manifest.json`. `"Normal"` is UI display text only.
+  - **Full `POST /api/v1/predict` `200` response schema & top-level `referral` object:** Pydantic v2 validated, with `schema_version`, `request_id`, `status` (`"completed"` | `"rejected_quality"`), `quality` (`status`: `"pass"` | `"review"` | `"reject"`, `scores`, `reasons`), `localization` (`status`: `"ok"` | `"failed"` | `"not_run"`, `disc_box_xyxy`, `crop_box_xyxy`, `disc_area_fraction`, `reason`), top-level **`referral`** (`status`: `"auto"` | `"review"`, `reasons[]`: `"low_confidence"` | `"quality_review"` | `"quality_reject"` | `"anatomy_unavailable"` | `"localization_failed"`, `forced`: bool), `prediction` (`null` on localisation failure & quality reject; `class`, `probabilities`, `calibrated`, `temperature`, `path`: `"fusion"` | `"visual_only"` | `"visual_only_fallback"`), `anatomy` (`status`: `"available"` | `"unavailable"` | `"not_run"`, `vcdr_mean`, `vcdr_std`, `vcdr_tta_q05_q95`, `valid_rate`, `n_valid`, `n_total`), `artifacts`, `bundle_version`, `disclaimer`. SQLite `predictions.review_status` maps directly from `referral.status`.
+  - **Unified non-`200` error envelope (`400`, `413`, `415`, `422`, `500`, `503`):** `{"request_id", "status": "error", "error": {"code", "message"}, "disclaimer"}` — never returns stack traces, filesystem paths, original filenames, or image bytes.
+  - **Manifest enums (§4):** `dataset_id`: `"papila"` | `"refuge1"` (`"g1020"`/`"refuge2"` fail validation); `dataset_version`: compact immutable tags (`"papila-v2"`, `"refuge1-miccai2018"`, full DOI/MD5/SHA-256 in `data/manifests/provenance.json`); `role`: `"classification_and_seg_eval"` | `"ext_seg_train"` | `"ext_seg_val"` | `"ext_unannotated_excluded"` | `"excluded"`; `outer_fold_s11/s22/s33`: integer `0..4` for `classification_and_seg_eval`, empty string otherwise.
+  - **Artifacts (`GET /api/v1/results/{id}/artifacts/{name}`):** lossless 8-bit RGBA/RGB **PNG (`image/png`)**, zero EXIF/metadata chunks, strict allowlist `{"disc", "cup", "spread", "gradcam"}`; `disc`/`cup`/`spread` in `512×512` ONH crop coordinates, `gradcam` in `384×384` classifier crop coordinates; headers `Content-Type: image/png`, `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`; `404` on `localization_failed` / `rejected_quality` or invalid names.
+  - **`policy.yaml` schema:** separate YAML file checksummed in bundle `manifest.json` (temperatures stay in `calibration.json`, never duplicated), containing `policy_version`, `bundle_model_path`, `class_order`, `upload_limits`, `quality_gate` (**`review_bounds_source: "run_train_fundus_mask_p01_p99"`** — covers both outer-train CV runs and the all-PAPILA demo refit), `localization`, `anatomy`, and `referral`. Startup checks `policy.yaml` SHA-256 and `policy.class_order == manifest.class_order`.
 
 ### D15 — Schedule Slippage & Report Status Labels
 - **Status:** **`APPROVED`**
@@ -188,3 +202,9 @@
   11. `RET292OS_cup_exp1 2.txt` (orig `408 B` CRLF / dup `396 B` LF, `12` lines, `0` point diffs)
 - **Verification:** On all `11/11` pairs, raw SHA-256 differs solely because the original files use `CRLF` (`\r\n`) and the `" 2.txt"` copies use `LF` (`\n`). `orig.replace(b"\r\n", b"\n") == dup` is `True` and `DIFF_LINE_COUNT = 0` on all `11/11` pairs.
 - **Decision:** Keep using the **original** canonical files (without `" 2"`), ignore the `" 2.txt"` copies, and **do not delete or rename any raw file**.
+
+### D17 — G0 Conditional Approval (WP1 Authorized)
+- **Status:** **`APPROVED — CONDITIONAL`** (`2026-12-22`, explicit human decision)
+- **Master Plan reference:** §2 Rule 1, §9 (G0, WP1, WP3).
+- **Evidence:** `reports/WP0.md` and `reports/d6_benchmark_fp32.json` (at commit `f09d697`): PAPILA v2 `PERMITTED` under GPL 3.0 and reconciled (`244` patients / `488` eyes / `333-87-68`); `D16` approved; live Kaggle GPU quota `30.000 h/week` (`108000s`); `D6` FP32 Tesla T4 benchmark `33.47 h <= 60.0 h` → `KEEP_135_RUNS`.
+- **Decision:** **G0 is APPROVED** with one mandatory recorded condition: **`REFUGE1` (`D1`/`D2`) is still pending and must be resolved before any WP3 work.** `D11` final missing/empty/corrupt annotation rules remain **`PROPOSED`** (in `reports/WP1_DECISION_PROPOSALS.md`). **WP1 only** is authorized (`repo structure, pyproject and lock file, CI, approved contracts, stub pipeline, health and predict`; no training or model code; no stub results in `reports/`).
