@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Guard against committed datasets, patient images, or checkpoints
+        run: |
+          BAD=$(git ls-files | grep -Ei '^(data/raw/|.*\.zip$|.*\.safetensors$|.*\.pt$|.*\.pth$|.*\.ckpt$|.*\.onnx$|.*\.sqlite$|.*\.db$|\.(env)$)' || true)
+          if [ -n "$BAD" ]; then
+            echo "ERROR: Forbidden dataset/checkpoint/database/env file tracked in Git:"
+            echo "$BAD"
+            exit 1
+          fi
+          IMG_BAD=$(git ls-files | grep -Ei '\.(jpg|jpeg|png|bmp|tif|tiff)$' || true)
+          if [ -n "$IMG_BAD" ]; then
+            echo "ERROR: Image file tracked in Git (verify no patient images):"
+            echo "$IMG_BAD"
+            exit 1
+          fi
+          echo "Git hygiene check passed."
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install locked WP1 dependencies and editable package
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-lock.txt
+          pip install --no-deps -e .
+
+      - name: Run ruff
+        run: ruff check src scripts tests app.py
+
+      - name: Run pytest (stub pipeline only)
+        run: pytest -q

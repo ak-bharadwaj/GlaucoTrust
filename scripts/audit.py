@@ -160,10 +160,7 @@ def read_xlsx_rows(path: Path) -> list[dict[str, str]]:
             next_col = 0
             for c in row.findall("main:c", _XLSX_NS):
                 ref = c.attrib.get("r")
-                if ref:
-                    col_idx = _col_letters_to_index(ref)
-                else:
-                    col_idx = next_col
+                col_idx = _col_letters_to_index(ref) if ref else next_col
                 next_col = col_idx + 1
                 max_col = max(max_col, col_idx)
                 ctype = c.attrib.get("t")
