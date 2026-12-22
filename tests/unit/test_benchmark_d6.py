@@ -98,3 +98,83 @@ def test_cli_help_and_guards(tmp_path: Path) -> None:
     )
     assert data_proc.returncode == 2
     assert "REFUSED" in data_proc.stderr
+
+
+def _write_minimal_xlsx(path: Path, rows: list[list[str]]) -> None:
+    """Create a minimal OOXML .xlsx file inside tmp_path using stdlib zipfile only."""
+    import xml.sax.saxutils as sx
+    import zipfile
+
+    def _col_name(idx: int) -> str:
+        name = ""
+        n = idx + 1
+        while n:
+            n, rem = divmod(n - 1, 26)
+            name = chr(ord("A") + rem) + name
+        return name
+
+    row_xml: list[str] = []
+    for r_idx, r in enumerate(rows, start=1):
+        cells_xml: list[str] = []
+        for c_idx, val in enumerate(r):
+            ref = f"{_col_name(c_idx)}{r_idx}"
+            esc = sx.escape(val)
+            cells_xml.append(f'<c r="{ref}" t="inlineStr"><is><t>{esc}</t></is></c>')
+        row_xml.append(f'<row r="{r_idx}">{"".join(cells_xml)}</row>')
+
+    sheet_xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        f'<sheetData>{"".join(row_xml)}</sheetData>'
+        "</worksheet>"
+    )
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(path, "w") as zf:
+        zf.writestr("xl/worksheets/sheet1.xml", sheet_xml)
+
+
+def test_discover_papila_samples_three_row_xlsx_no_torch(tmp_path: Path) -> None:
+    """End-to-end test of discover_papila_samples using a 3-row XLSX synthetic folder."""
+    pap = tmp_path / "papila"
+    fundus = pap / "FundusImages"
+    clinical = pap / "ClinicalData"
+    fundus.mkdir(parents=True)
+    clinical.mkdir(parents=True)
+
+    header_rows = [
+        ["", "Age", "Gender", "Diagnosis", "Refractive_Defect", "", ""],
+        ["", "Age", "Gender", "Diagnosis", "dioptre_1", "dioptre_2", "astigmatism"],
+        ["ID"],
+    ]
+    patients = [
+        ("#002", "0", "1"),
+        ("#004", "0", "0"),
+        ("#005", "1", "2"),
+        ("#006", "2", "0"),
+        ("#007", "0", "0"),
+    ]
+    od_rows = [*header_rows]
+    os_rows = [*header_rows]
+    for raw_id, od_lbl, os_lbl in patients:
+        od_rows.append([raw_id, "55", "0", od_lbl, "0", "0", "0"])
+        os_rows.append([raw_id, "55", "0", os_lbl, "0", "0", "0"])
+        pid = f"RET{int(raw_id.lstrip('#')):03d}"
+        # Empty placeholder bytes are sufficient because discover_papila_samples does not decode images.
+        (fundus / f"{pid}OD.jpg").write_bytes(b"img")
+        (fundus / f"{pid}OS.jpg").write_bytes(b"img")
+
+    _write_minimal_xlsx(clinical / "patient_data_od.xlsx", od_rows)
+    _write_minimal_xlsx(clinical / "patient_data_os.xlsx", os_rows)
+
+    samples, meta = bench.discover_papila_samples(pap, train_fraction=0.8, seed=42)
+    assert meta["total_patients_matched"] == 5
+    assert meta["benchmark_patients"] == 4
+    assert meta["benchmark_eyes"] == 8
+    assert len(samples) == 8
+    assert sum(meta["benchmark_class_counts"].values()) == 8
+    # Patient-grouped check: every selected patient has both OD and OS eyes
+    selected_pids = {p.stem[:6] for p, _ in samples}
+    assert len(selected_pids) == 4
+    for pid in selected_pids:
+        stems = {p.stem for p, _ in samples if p.stem.startswith(pid)}
+        assert stems == {f"{pid}OD", f"{pid}OS"}

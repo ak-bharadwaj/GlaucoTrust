@@ -1,18 +1,17 @@
 # GlaucoTrust — WP0 Report (PAPILA v2 Reconciled & Verified; REFUGE1 & D6 Benchmark Pending)
 
-WP / commit: WP0 (PAPILA v2 downloaded, GPL 3.0 academic use confirmed PERMITTED, 244/488/333-87-68 reconciled; REFUGE1, D3 quota check & D6 benchmark still pending) / prior HEAD 27cc1cc
+WP / commit: WP0 (PAPILA v2 reconciled & benchmark_d6.py discovery verified at 244/195/390; REFUGE1, D3 quota check & D6 GPU run pending) / prior HEAD d58cc66
 
 > **IMPORTANT:** **WP0 is NOT complete and G0 is NOT ready.** `REFUGE1` registration/download (`D1`/`D2`), Kaggle UI quota check (`D3`), and execution of the `D6` Tesla T4 benchmark remain **`BLOCKED`** or **`NOT RUN`**.
 
 ---
 
 ## Files changed
-- `docs/DECISIONS.md` (added **`D16`** only — human-approved handling of the `11` `" 2.txt"` PAPILA v2 contour copies differing only in `CRLF` vs `LF` line endings; `D1–D15` untouched)
-- `scripts/audit.py` (added 3-row multi-level XLSX header parsing in `read_xlsx_rows()` without hardcoding counts or changing labels/thresholds; still fails if `ID` or `Diagnosis` column is missing)
-- `tests/unit/test_audit.py` (added `test_papila_three_row_xlsx_header_and_missing_required_columns` using minimal stdlib OOXML fixture in `tmp_path`; total `20` unit tests)
-- `reports/WP0.md` (recorded PAPILA v2 `PERMITTED` GPL 3.0 confirmation, `README.md` `PAPILAv1.1` / no-`LICENSE` notes, `D16` summary, preserved earlier `AUDIT_EXIT=1` `FAIL` output as history, and appended new real-data `PASS` reconciliation output + `pytest`/`ruff`)
-- *(Previously committed WP0 files: `reports/WP1_DECISION_PROPOSALS.md` at `27cc1cc`, `scripts/benchmark_d6.py` & `tests/unit/test_benchmark_d6.py` at `57fa9b6`.)*
-- **Untouched:** `docs/GlaucoTrust Master Plan.md`, `GlaucoTrust_Antigravity_Execution_Playbook.md`, `tools/download_papila_v2.py`, `tools/verify_raw_datasets.py`, `env/kaggle/evidence/`, all raw files in `data/raw/papila/` (gitignored; nothing deleted or renamed). No WP1 code, no Kaggle run, no training, no datasets committed.
+- `scripts/benchmark_d6.py` (fixed `sys.modules[spec.name] = mod` registration before `spec.loader.exec_module(mod)` when loading `scripts/audit.py` on Python `3.12.15`; benchmark execution remains **`NOT RUN`**)
+- `tests/unit/test_benchmark_d6.py` (added `test_discover_papila_samples_three_row_xlsx_no_torch` — end-to-end synthetic 3-row XLSX folder test, no `torch` needed; total `21` unit tests)
+- `reports/WP0.md` (recorded `discover_papila_samples` real-data CPU dry-run output matching `244 / 195 / 390`, `pytest` `21 passed`, and `ruff` clean output)
+- *(Previously committed at `d58cc66`: `docs/DECISIONS.md` `D16`, `scripts/audit.py` 3-row XLSX header fix, `tests/unit/test_audit.py` 16 tests; at `27cc1cc`: `reports/WP1_DECISION_PROPOSALS.md`.)*
+- **Untouched:** `docs/GlaucoTrust Master Plan.md`, `GlaucoTrust_Antigravity_Execution_Playbook.md`, `docs/DECISIONS.md`, `tools/download_papila_v2.py`, `tools/verify_raw_datasets.py`, `env/kaggle/evidence/`, all raw files in `data/raw/papila/` (gitignored; nothing deleted or renamed). No WP1 code, no Kaggle run, no training, no datasets committed.
 
 ---
 
@@ -64,6 +63,35 @@ WP / commit: WP0 (PAPILA v2 downloaded, GPL 3.0 academic use confirmed PERMITTED
 ---
 
 ## Commands run and raw unedited output (tail)
+
+### `2026-12-22` — `benchmark_d6.py` `sys.modules` Fix & Real PAPILA v2 CPU Discovery Check
+```text
+> D:\GlaucoTrust\.venv\Scripts\python.exe - [discover_papila_samples on D:\GlaucoTrust\data\raw\papila, CPU, no training]
+{
+  "total_patients_matched": 244,
+  "benchmark_patients": 195,
+  "benchmark_eyes": 390,
+  "benchmark_class_counts": {
+    "0": 269,
+    "1": 69,
+    "2": 52
+  }
+}
+LEN_SAMPLES= 390
+DISCOVER_EXIT=0
+
+> D:\GlaucoTrust\.venv\Scripts\python.exe -m py_compile scripts/benchmark_d6.py tests/unit/test_benchmark_d6.py
+PY_COMPILE_EXIT=0
+
+> D:\GlaucoTrust\.venv\Scripts\python.exe -m ruff check scripts tests
+All checks passed!
+RUFF_EXIT=0
+
+> D:\GlaucoTrust\.venv\Scripts\python.exe -m pytest -q tests/unit
+.....................                                                    [100%]
+21 passed in 0.74s
+PYTEST_EXIT=0
+```
 
 ### `2026-12-22` — Real PAPILA v2 Verification (After 3-Row XLSX Header Fix)
 ```text
@@ -351,10 +379,10 @@ REFUGE1_TRAIN_MASK_VALS= [0, 128, 255]
 
 | Criterion | Status | Evidence File / Reason |
 |---|---|---|
-| Local Python `3.12.15` verification (`py_compile`, `ruff`, `pytest`) | **`PASS`** | `D:\GlaucoTrust\.venv\Scripts\python.exe` (`3.12.15`); `PY_COMPILE_EXIT=0`, `RUFF_EXIT=0`, `20 passed in 1.19s` |
+| Local Python `3.12.15` verification (`py_compile`, `ruff`, `pytest`) | **`PASS`** | `D:\GlaucoTrust\.venv\Scripts\python.exe` (`3.12.15`); `PY_COMPILE_EXIT=0`, `RUFF_EXIT=0`, `21 passed in 0.74s` |
 | WP0 audit script reviewed & hardened (`scripts/audit.py`, SHA-256 only per `D8`) | **`PASS`** | `scripts/audit.py` (11 defects/quirks fixed incl. 3-row XLSX header; no `imagehash`; `label_raw` preserved) |
-| WP0 unit tests (`16` audit + `4` benchmark guard tests, `tmp_path` only) | **`PASS`** | `tests/unit/test_audit.py`, `tests/unit/test_benchmark_d6.py` (`20 passed in 1.19s`) |
-| `D6` benchmark execution script prepared (`scripts/benchmark_d6.py`) | **`PASS`** *(prepared)* / **`NOT RUN`** *(execution)* | `scripts/benchmark_d6.py` (Python `3.12` guard, FP32 primary, `--approve-amp` gate, real-data-only guard, `135×(5×t_head+40×t_full)/3600` projection) |
+| WP0 unit tests (`16` audit + `5` benchmark guard/discovery tests, `tmp_path` only) | **`PASS`** | `tests/unit/test_audit.py`, `tests/unit/test_benchmark_d6.py` (`21 passed in 0.74s`) |
+| `D6` benchmark execution script prepared (`scripts/benchmark_d6.py`) | **`PASS`** *(prepared + CPU discovery `244/195/390`)* / **`NOT RUN`** *(GPU execution)* | `scripts/benchmark_d6.py` (`sys.modules` fix verified on real PAPILA v2: `244` matched / `195` patients / `390` eyes, `{"0": 269, "1": 69, "2": 52}`); GPU run still `NOT RUN` |
 | Acquisition & validation tools verified under Python `3.12.15` | **`PASS`** | `tools/download_papila_v2.py` downloaded & verified official v2; `tools/verify_raw_datasets.py` confirmed `crc_ok: true`, `unsafe_members: []` |
 | Dataset exclusion check (`G1020` unavailable / `REFUGE2` excluded) | **`PASS`** | `scripts/audit.py` output (`unexpected_present: {}`) |
 | Prior-art review & differences recorded (Wundram et al., MIDL 2024) | **`PASS`** | `reports/PRIOR_ART_REVIEW.md` (16 PDF pages + GitHub code reviewed) |

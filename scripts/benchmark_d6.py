@@ -140,6 +140,7 @@ def discover_papila_samples(
         spec = importlib.util.spec_from_file_location("glaucotrust_audit_reader", audit_path)
         if spec is not None and spec.loader is not None:
             mod = importlib.util.module_from_spec(spec)
+            sys.modules[spec.name] = mod
             spec.loader.exec_module(mod)
             read_rows_fn = mod.read_tabular_rows
 
