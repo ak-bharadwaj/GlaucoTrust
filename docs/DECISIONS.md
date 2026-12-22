@@ -21,13 +21,15 @@
 | **D8** | SHA-256 in WP0; `pHash` deferred to WP2 | **`APPROVED`** | §4, §9 | Aligns with Master Plan §9 (deviates from Playbook WP0 Task 4) | SHA-256 in WP0; 64-bit `pHash` (`Hamming ≤ 6`) deferred to WP2 |
 | **D9** | API `422` vs `rejected_quality` & offline rejection metrics | **`APPROVED`** | §5.4, §6, §7 | None for upload API; unified offline rule approved `2026-12-22` | Implement in WP1/WP4/WP7/WP8 (`rejected_no_pred`, lowest confidence `0.0`, tie-averaging only) |
 | **D10** | Classifier training defaults | **`APPROVED — PARTIAL`** | §5.1, §6, §9 | Specifies underspecified defaults (`5+40`, `wd=1e-4`, `N/(3n_c)`, seed `42`) | **AMP requires separate explicit human approval** |
-| **D11** | Localiser & segmenter defaults | **`APPROVED — PARTIAL`** | §5.1 | Specifies Dice+BCE, padding, interp, split, annotation logging | **Final missing/empty/corrupt annotation edge-case rules must be recorded before WP3** |
+| **D11** | Localiser & segmenter defaults + missing/empty/corrupt annotation rules | **`APPROVED`** | §2 Rule 4, §4, §5.1, §6, §9 (WP5/G3) | Specifies Dice+BCE, padding, interp, split & full `D11` sections A/B/C rules | Approved verbatim from `reports/WP1_DECISION_PROPOSALS.md` (`2026-12-22`) |
 | **D12** | TTA & vCDR mathematical edge cases | **`APPROVED`** | §5.2 | Locks `ddof=0`, linear q, inclusive extent, black fill, bilinear prob warp, `0.5` | Implemented & hashed in WP6 (`n_valid >= 13/16`) |
 | **D13** | Calibration, ECE, C1 shuffle & R2 order | **`APPROVED`** | §5.3, §6 | Specifies NLL scalar $T$, equal-width ECE, patient-level C1, raw R2 | Implemented in WP7 / WP8 |
 | **D14** | `evaluate_outer.py` & full API/manifest/artifact/`policy.yaml` schema | **`APPROVED`** | §2 Rule 5, §4, §7, §9 | **Explicit approved refinement:** top-level `referral` object; `class_order: ["healthy", "glaucoma", "suspect"]` | `evaluate_outer.py` assigned to WP4; schemas implemented in WP1 contract tests |
 | **D15** | Schedule slippage & report status labels | **`APPROVED`** | §9, §11 | Logs schedule slip without altering §9 dates; adds `BLOCKED`/`NOT RUN` (Playbook §3.E) | Apply in WP0+ reports; re-baseline dates after D3 |
 | **D16** | PAPILA v2 `11` `" 2.txt"` contour copies (`CRLF` vs `LF`) | **`APPROVED`** | §4, §9 (WP0/WP2) | Documents line-ending-only duplicates in official archive | Keep using original files; ignore `" 2.txt"` copies; never delete/rename raw files |
 | **D17** | G0 conditional approval (WP1 authorized) | **`APPROVED — CONDITIONAL`** | §2 Rule 1, §9 (G0) | Human approved G0 with explicit `REFUGE1` condition (`2026-12-22`) | **`REFUGE1` (`D1`/`D2`) must be resolved before any WP3 work**; WP1 authorized only |
+| **D18** | `scikit-learn >= 1.8.0` pin (PR #32540) | **`APPROVED`** | §6, §9 (WP2) | Excludes buggy `1.6.1` `StratifiedGroupKFold(shuffle=True)` | `pyproject.toml` `>=1.8.0,<2`; lock pins `1.9.1` (`1.10.0` DLL blocked by Windows policy) |
+| **D19** | Automated SIFT/RANSAC duplicate screen (NOT human review) | **`APPROVED`** | §4, §9 (WP2) | **Explicit approved deviation** from §4 human review of all `308` `pHash <= 6` pairs | **`0` flagged** (`max=4` vs locked `thr=7`); **NOT human review**; human review **PENDING** for any flagged pair |
 
 ---
 
@@ -129,13 +131,25 @@
 - **Decision:** Adopt proposed classifier defaults: `5` head-only epochs (`lr=1e-3`) + up to `40` unfrozen epochs (`patience=8` starting after unfreezing); AdamW `weight_decay=1e-4`; constant LR (no scheduler); training-fold balanced class weights `N / (3 × n_c)`; select LR `{1e-4, 3e-5}` by highest mean inner macro-F1 across 4 inner folds; training seed `42` fixed across split seeds; WP4 *"rerun difference"* = re-running one fixed outer fold with seed `42` to measure numerical reproducibility delta.
 - **Conditions / deferred actions:** **AMP (FP16) is NOT approved — FP32 is default; AMP requires separate written human approval** (after reviewing D6 comparison).
 
-### D11 — Localiser & Segmenter Defaults
-- **Status:** **`APPROVED — PARTIAL`** *(final edge-case rules due before WP3)*
-- **Master Plan reference:** §5.1 (lines 75–78).
-- **Evidence:** §5.1 omits loss weighting, reduction, $\epsilon$, padding colour, interpolation modes, val split stratification, and missing/corrupt mask handling.
-- **Rationale:** Guarantees identical training/serving geometry and transparent external dataset exclusions.
-- **Decision:** Adopt proposed segmentation defaults: `0.5 × soft_Dice + 0.5 × BCE` (per-image Dice, $\epsilon = 10^{-6}$); black (`0`) letterbox padding; bilinear resize for RGB, nearest-neighbour for binary masks; dataset-stratified 15% external validation split (patient-grouped where IDs exist, disclosed if image-level). Preserve **explicit handling of missing, empty, and corrupt annotations** (log in manifest `exclude_reason`; never silently drop or substitute zeros; report excluded counts).
-- **Conditions / deferred actions:** **Final missing/empty/corrupt annotation edge-case rules must be recorded before WP3.**
+### D11 — Localiser & Segmenter Defaults + Missing/Empty/Corrupt Annotation Rules
+- **Status:** **`APPROVED`** (`2026-12-22`, approved verbatim from `reports/WP1_DECISION_PROPOSALS.md`)
+- **Master Plan reference:** §2 Rule 4, §4 (line 57), §5.1 (lines 75–78), §6 (line 136), §9 (WP5/G3).
+- **Evidence:** §5.1 omits loss weighting, reduction, $\epsilon$, padding colour, interpolation modes, val split stratification, and missing/corrupt mask handling; WP3/WP5/WP6 need deterministic rules for empty/invalid predicted masks and localisation failure.
+- **Decision:**
+  - **Training defaults:** `0.5 × soft_Dice + 0.5 × BCE` (per-image Dice, $\epsilon = 10^{-6}$); black (`0`) letterbox padding; bilinear resize for RGB, nearest-neighbour for binary masks; dataset-stratified 15% external validation split (patient-grouped where IDs exist, disclosed if image-level). Never silently drop files or substitute all-zero masks.
+  - **A. External localiser/segmenter data (`REFUGE1`):**
+    - Missing mask file → exclude from train & val (`"missing_public_mask"` expected for test subsets, `"missing_train_mask"` triggers audit review); retain row in manifest.
+    - Empty disc mask → exclude from train & val (`"empty_disc_mask"`); alert human if `> 1%` of training images.
+    - Empty cup mask with valid disc mask → include for localiser training; flag for human review before segmenter training (`"empty_cup_mask_pending_review"`).
+    - Corrupt/unreadable mask, dimension mismatch, or unexpected pixel values (outside `{0, 128, 255}`) → **hard FAIL** in WP2 manifest build until inspected (`"corrupt_mask"` / `"mask_dimension_mismatch"` / `"unexpected_mask_values"`).
+    - Cup pixels outside disc → log `outside = area(cup - disc) / area(cup)`; keep unchanged if `<= 0.05`, flag for human review if `> 0.05` (`"gt_cup_outside_disc_review"` only if excluded by human).
+  - **B. PAPILA evaluation contours (`exp1`, `exp2` — zero-shot eval ONLY):**
+    - Missing contour TXT or empty/degenerate polygon (`< 3` vertices or zero rasterized area) → never exclude eye from classification CV; for S0/WP3 eval compute on available expert(s) only, record `n_eval_exp1`, `n_eval_exp2`, `n_both`, and IDs; never substitute empty masks or zero Dice.
+    - Corrupt/unparseable TXT or out-of-bounds coords → **hard FAIL** in WP2 `make_splits.py --verify`; exclude only after human confirmation with file SHA-256 and parser error.
+  - **C. Empty or invalid predicted masks & localisation failure (where GT annotation is good):**
+    - Empty predicted mask (disc or cup empty) → **`Dice = 0`, `IoU = 0`** for the empty structure; **`vCDR` error undefined** (`n_vcdr_undefined` printed alongside MAE); counted against `valid_rate`, listed by `image_id` and reason, never dropped silently.
+    - Non-empty predicted mask failing a §5.2 validity check (`outside > 0.05` or disc touching crop border) → **keep computed `Dice` and `IoU`**; **`vCDR` error undefined** (`n_vcdr_undefined` printed alongside MAE); counted against `valid_rate`, listed by `image_id` and reason, never dropped silently.
+    - Localisation failure (no disc component ≥ `0.1%` of image per §5.1 line 76) → **`Dice = 0`, `IoU = 0`** (disc and cup); **`vCDR` error undefined** (`n_vcdr_undefined` printed alongside MAE); counted against `valid_rate`, listed by `image_id`, never dropped silently. In classification metrics, follows **`D9`** (`"rejected_no_pred"` column, false negative for true class).
 
 ### D12 — TTA & vCDR Mathematical Edge Cases
 - **Status:** **`APPROVED`**
@@ -208,3 +222,26 @@
 - **Master Plan reference:** §2 Rule 1, §9 (G0, WP1, WP3).
 - **Evidence:** `reports/WP0.md` and `reports/d6_benchmark_fp32.json` (at commit `f09d697`): PAPILA v2 `PERMITTED` under GPL 3.0 and reconciled (`244` patients / `488` eyes / `333-87-68`); `D16` approved; live Kaggle GPU quota `30.000 h/week` (`108000s`); `D6` FP32 Tesla T4 benchmark `33.47 h <= 60.0 h` → `KEEP_135_RUNS`.
 - **Decision:** **G0 is APPROVED** with one mandatory recorded condition: **`REFUGE1` (`D1`/`D2`) is still pending and must be resolved before any WP3 work.** `D11` final missing/empty/corrupt annotation rules remain **`PROPOSED`** (in `reports/WP1_DECISION_PROPOSALS.md`). **WP1 only** is authorized (`repo structure, pyproject and lock file, CI, approved contracts, stub pipeline, health and predict`; no training or model code; no stub results in `reports/`).
+
+### D18 — `scikit-learn >= 1.8.0` Pin & Lock Selection (PR #32540)
+- **Status:** **`APPROVED`** (`2026-12-22`, explicit human instruction)
+- **Master Plan reference:** §6 (5 outer `StratifiedGroupKFold` splits, seeds `11, 22, 33`; 4 inner folds), §9 (WP2).
+- **Finding:** `scikit-learn 1.6.1` has the `StratifiedGroupKFold(shuffle=True)` bug (scikit-learn PR #32540, fixed in `1.8.0`), where `shuffle=True` broke group-index mapping and produced incorrect/non-shuffled fold assignments. The initial local WP2 fold hash generated with `1.6.1` (`2ECAB7A8FB1BD43D3A36BA631B9023F1BFE1BD1589CA756A547B3C93328ED487`) is **INVALID** and retained only in `reports/WP2.md` as history.
+- **Windows Application Control constraint:** On the local Windows host, `scikit-learn==1.10.0` (the version in Kaggle's Linux lock `env/kaggle/evidence/requirements-kaggle-py312.lock`) fails to import because Windows Application Control blocks `_target_encoder_fast.pyd` (`ImportError: DLL load failed while importing _target_encoder_fast: An Application Control policy has blocked this file.`). No Windows policy was bypassed. Testing clean PyPI installs in isolated Python `3.12.15` venvs confirmed both **`scikit-learn==1.8.0`** and **`scikit-learn==1.9.1`** import cleanly on Windows and produce **identical** `StratifiedGroupKFold(shuffle=True)` assignments for seeds `11, 22, 33`.
+- **Decision:** Require **`scikit-learn>=1.8.0,<2`** in `pyproject.toml`, pin **`scikit-learn==1.9.1`** in `requirements-lock.txt` (cross-platform, not blocked by Windows Application Control), and enforce a runtime version guard in `scripts/make_splits.py` that refuses to run below `1.8.0`. Regenerate WP2 folds once with seeds `11, 22, 33` using `scikit-learn==1.9.1` (without changing seeds to improve balance).
+
+### D19 — Automated SIFT/RANSAC Duplicate Screen (Deviation from §4 Human Review)
+- **Status:** **`APPROVED`** (`2026-12-22`, explicit human instruction) — **NOT human review**
+- **Master Plan reference:** §4 (`pHash` duplicate candidates at `Hamming <= 6` flagged for human review), §9 (WP2).
+- **Deviation:** Instead of manual human visual review of all `308` cross-patient `pHash <= 6` candidate pairs, the human approved running an automated fundus vessel-feature screen (`scripts/screen_duplicates.py`, `opencv-python-headless==5.1.0.95` from `[ml]` optional dependencies): `p1–p99` interior contrast normalization + `CLAHE(clipLimit=3.0, tileGridSize=(8,8))` on the green channel strictly inside an eroded (`4.5%` of shorter side) fundus mask, `SIFT(nfeatures=3000, contrastThreshold=0.01)`, Lowe ratio `0.75` (unique `trainIdx`), and `RANSAC estimateAffinePartial2D` (`reproj=5.0 px`, `confidence=0.995`). **This MUST NOT be recorded as human review.**
+- **Pre-screen control validation (before inspecting any candidate pair):**
+  - Initial run (`contrastThreshold=0.03`, no `p1–p99` stretch) **failed separation** (`min_pos=0`, `max_neg=4`, gap `-4`) because 2 dark images (`RET009OD`, `RET013OS`) yielded only `5–9` keypoints. Retained in `reports/WP2.md` as history.
+  - Revised run (`p1–p99` stretch + `CLAHE clipLimit=3.0` + `contrastThreshold=0.01` + `nfeatures=3000`) achieved **clear separation** on `150` positive controls (`25` images × `6` transforms: `rotated_15deg`, `rotated_90deg`, `shifted_4pct`, `cropped_15pct`, `brightness_gamma`, `combined_jpeg_q70`) vs `200` independent random cross-patient negative controls (`100` same-laterality, `100` any-laterality, excluding all 308 candidate pairs): `pos_min=18` (`median=1860`, `max=2212`), `neg_max=4` (`median=2`, `p95=3`), gap `14 >= 10`.
+  - Locked threshold from controls only: **`threshold_inliers = 7`** (`max_neg + max(3, floor(0.25 * gap))`), **`150/150` positive controls above threshold (`100%`)**, **`0/200` negative controls above threshold (`0%`)**. Safety flag added for any image with `< 50` keypoints.
+- **Screening result (`308` candidate pairs):** **`flagged_count = 0`** (`0` above `7` inliers, `0` low-keypoint images; `min_kp = 2962`, `max_kp = 3001`, `median_kp = 2998`). Candidate distribution (`min=0, median=2, p95=3, max=4, mean=2.37`; `{0: 4, 2: 192, 3: 102, 4: 10}`) matches random cross-patient negative controls. Nothing was excluded or merged.
+- **Limitations (must remain disclosed in reports):**
+  1. **NOT human review** — satisfies automated vessel-matching screening only, not manual inspection of all `308` pairs.
+  2. **Same-person contralateral eyes (OD vs OS):** different vessel trees cannot be matched by local vessel geometry.
+  3. **No horizontal/mirror flip testing:** omitted intentionally to avoid false positives from mirror-symmetric OD vs OS vascular arcades across different patients.
+  4. **Real multi-visit variability:** synthetic positive controls (`rotated`, `shifted`, `cropped`, `brightness/gamma`, `combined+JPEG q=70`) do not capture extreme real-world focus loss, severe cataract/media opacity, heavy cropping `> 15%`, or progressive retinal disease across visits. (`combined_jpeg_q70` dropped to `min=18` on one eye.)
+  5. **Human review rule:** **Human review remains `PENDING` for any pair flagged** by this screen (none currently flagged; `0/308`). The local gitignored 308-pair HTML pages remain available at `data/manifests/duplicate_review/index.html` if manual spot-checking is desired later.

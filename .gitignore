@@ -7,6 +7,9 @@
 # 1. Datasets & raw medical data (keep data/manifests/ and data/splits/ tracked)
 # ---------------------------------------------------------------------------
 /data/raw/
+/data/manifests/
+/data/masks/
+/data/splits/
 /data/interim/
 /data/processed/
 /data/external/
