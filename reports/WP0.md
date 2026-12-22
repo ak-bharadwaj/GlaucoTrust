@@ -1,21 +1,21 @@
 # GlaucoTrust — WP0 Report (Python 3.12.15 Verified; Data-Dependent Checks Pending)
 
-```text
-WP / commit: WP0 (dataset-independent implementation, review & Python 3.12.15 verification complete) / prior HEAD 8d75f1e
-```
+WP / commit: WP0 (dataset-independent implementation, Python 3.12.15 verification & WP1 decision proposals complete; data-dependent WP0 still BLOCKED) / HEAD 57fa9b6 (uncommitted edits to reports/WP0.md + untracked reports/WP1_DECISION_PROPOSALS.md)
 
-> **IMPORTANT:** **WP0 is NOT complete and G0 is NOT ready.** Missing real datasets, unconfirmed human dataset permissions (`D1`), archive checksums, 244-patient/488-eye reconciliation, Kaggle UI quota check (`D3`), and execution of the `D6` Tesla T4 benchmark remain **`BLOCKED`** or **`NOT RUN`**.
+> **IMPORTANT:** **WP0 is NOT complete and G0 is NOT ready.** `data/raw/` is empty (`0` items). Missing real datasets, unconfirmed human dataset permissions (`D1`), archive checksums, 244-patient/488-eye reconciliation, Kaggle UI quota check (`D3`), and execution of the `D6` Tesla T4 benchmark remain **`BLOCKED`** or **`NOT RUN`**.
 
 ---
 
 ## Files changed
-- `scripts/audit.py` (reviewed line by line; 10 objective defects / edge cases fixed; no `imagehash`/`pHash` per `D8`; never emits clinical measurements)
-- `tests/unit/test_audit.py` (expanded from 10 to 15 synthetic `tmp_path` unit tests covering every fix)
-- `scripts/benchmark_d6.py` (new — reproducible `D6` `efficientnet_b0` single-epoch benchmark script; **`PREPARED — NOT RUN`**)
-- `tests/unit/test_benchmark_d6.py` (new — 4 pure-logic and CLI-guard unit tests; no `torch`/`timm`/GPU required)
-- `reports/WP0.md` (updated with Python `3.12.15` verification evidence, audit review findings, benchmark script status, and acquisition tool checks)
-
-*(Untouched: `docs/GlaucoTrust Master Plan.md`, `GlaucoTrust_Antigravity_Execution_Playbook.md`, `tools/download_papila_v2.py`, `tools/verify_raw_datasets.py`, `env/kaggle/evidence/`, `data/raw/`. No WP1 code, no training pipeline, no datasets, no checkpoints.)*
+- **Uncommitted in this turn (documentation only):**
+  - `reports/WP1_DECISION_PROPOSALS.md` (new — `PROPOSED` resolutions for pending `D9`, `D14`, and `D11` items; **NOT approved**; updated `2026-12-22` with `class_order: ["healthy", "glaucoma", "suspect"]`, unified `D9` `"rejected_no_pred"` + lowest-confidence `0.0` AURC ranking with ties reported, `D11` empty/invalid predicted mask & localisation-failure rules, and `policy.yaml` `review_bounds_source: "run_train_fundus_mask_p01_p99"`; logged as a deviation from `D7` below)
+  - `reports/WP0.md` (updated — exact Master Plan §11 headings, Task 1 read-only status output, Task 2 `BLOCKED`, `D7` deviation note, restored raw evidence, and `2026-12-22` proposal-revision log)
+- **Previously committed WP0 files (HEAD `57fa9b6`, pushed to `origin/main`):**
+  - `scripts/audit.py` (line-by-line review; 10 defects/edge cases fixed; no `imagehash`/`pHash` per `D8`; never emits clinical measurements)
+  - `tests/unit/test_audit.py` (15 synthetic `tmp_path` unit tests)
+  - `scripts/benchmark_d6.py` (reproducible `D6` `efficientnet_b0` FP32 benchmark script; **`PREPARED — NOT RUN`**)
+  - `tests/unit/test_benchmark_d6.py` (4 pure-logic & CLI-guard unit tests)
+- **Untouched:** `docs/GlaucoTrust Master Plan.md`, `GlaucoTrust_Antigravity_Execution_Playbook.md`, `docs/DECISIONS.md`, `tools/download_papila_v2.py`, `tools/verify_raw_datasets.py`, `env/kaggle/evidence/`, `data/raw/` (empty). No WP1 code, no model/pipeline code, no training, no datasets, no checkpoints.
 
 ---
 
@@ -51,6 +51,34 @@ WP / commit: WP0 (dataset-independent implementation, review & Python 3.12.15 ve
 
 ## Commands run and raw unedited output (tail)
 
+### Task 1 — Read-only status (`2026-12-21`)
+```text
+> git status
+On branch main
+Your branch is up to date with 'origin/main'.
+
+nothing to commit, working tree clean
+
+> git branch --show-current
+main
+
+> git log -n 5 --oneline --decorate
+57fa9b6 (HEAD -> main, origin/main) chore(wp0): verify on Python 3.12.15, harden audit.py, prepare D6 benchmark
+8d75f1e feat(wp0): add read-only audit script, unit tests, and partial WP0 report
+6448a3e docs(reports): add final technical review for dataset acquisition automation (1e8b280)
+1e8b280 chore(data-prep): add hardened PAPILA v2 downloader, raw dataset validator, and closeout docs
+fb128ce docs(reports): add decision approval and registration report for eb533d0
+
+> git diff --stat
+(no output)
+
+> Get-ChildItem -Force -Recurse D:\GlaucoTrust\data\raw
+(empty - 0 items)
+```
+
+*(Flagged items outside strict initial `D7` file list — NOT reverted or deleted: `scripts/benchmark_d6.py` & `tests/unit/test_benchmark_d6.py` committed in `57fa9b6` per prior explicit WP0 Task 3 authorization; `tools/download_papila_v2.py` & `tools/verify_raw_datasets.py` committed in `1e8b280`; gitignored local CPU venv `D:\GlaucoTrust\.venv\`; new authorized `reports/WP1_DECISION_PROPOSALS.md`.)*
+
+### Prior Python 3.12.15 verification evidence (`57fa9b6`, unchanged code/tests)
 ```text
 > D:\GlaucoTrust\.venv\Scripts\python.exe -c "import sys, platform; print(sys.executable); print(platform.python_version())"
 D:\GlaucoTrust\.venv\Scripts\python.exe
@@ -134,7 +162,12 @@ PYTEST_EXIT=0
   }
 }
 AUDIT_EXIT=2
+```
 
+*(Note: Master Plan SHA-256 `C6E647394300E218F50857708625857E66F8916061DF829752E66D82B358819E` and Execution Playbook SHA-256 `E8B6B0865889CD423958BF8BACA905CD97C81F8FFABB6BA9BD1EF9CA6DA0CE43` unchanged.)*
+
+### Prior acquisition-tool outputs (`57fa9b6`, Python `3.12.15`, read-only)
+```text
 > D:\GlaucoTrust\.venv\Scripts\python.exe tools/download_papila_v2.py
 REFUSED: Pass --i-verified-official-licence only after personally verifying the official PAPILA v2 licence information at https://figshare.com/articles/dataset/PAPILA/14798004/2 (this flag records human verification, not automated term acceptance).
 DL_REFUSE_EXIT=2
@@ -165,18 +198,22 @@ REFUGE1_TRAIN_MASK_VALS= [0, 128, 255]
 
 ---
 
-## Each pass criterion (`PASS / FAIL / BLOCKED / NOT RUN` per `D15`)
+## Each pass criterion: PASS / FAIL with evidence file
+
+*(Using `PASS / FAIL / BLOCKED / NOT RUN` status labels per `D15`.)*
 
 | Criterion | Status | Evidence File / Reason |
 |---|---|---|
 | Local Python `3.12.15` verification (`py_compile`, `ruff`, `pytest`) | **`PASS`** | `D:\GlaucoTrust\.venv\Scripts\python.exe` (`3.12.15`); `PY_COMPILE_EXIT=0`, `RUFF_WP0_EXIT=0`, `19 passed in 0.72s` |
-| WP0 audit script reviewed & hardened (`scripts/audit.py`, SHA-256 only per `D8`) | **`PASS`** | 10 defects fixed + regression tests; no `imagehash` import; `label_raw` preserved |
+| WP0 audit script reviewed & hardened (`scripts/audit.py`, SHA-256 only per `D8`) | **`PASS`** | `scripts/audit.py` (`57fa9b6`; 10 defects fixed; no `imagehash`; `label_raw` preserved) |
 | WP0 unit tests (`15` audit + `4` benchmark guard tests, `tmp_path` only) | **`PASS`** | `tests/unit/test_audit.py`, `tests/unit/test_benchmark_d6.py` (`19 passed`) |
-| `D6` benchmark execution script prepared (`scripts/benchmark_d6.py`) | **`PASS`** *(script ready)* / **`NOT RUN`** *(execution)* | Python `3.12` guard, FP32 primary, `--approve-amp` gate, real-data-only guard, `135×(5×t_head+40×t_full)/3600` projection |
-| Acquisition & validation tools verified under Python `3.12.15` | **`PASS`** | `tools/download_papila_v2.py` refusal exit `2`; `tools/verify_raw_datasets.py` recognizes PAPILA, REFUGE1 `training`/`offline_test`/`online_test` + `{0, 128, 255}` masks, zip-slip/corrupt ZIP, rejects `g1020`/`refuge2` (`exit 2`) |
+| `D6` benchmark execution script prepared (`scripts/benchmark_d6.py`) | **`PASS`** *(prepared)* / **`NOT RUN`** *(execution)* | `scripts/benchmark_d6.py` (Python `3.12` guard, FP32 primary, `--approve-amp` gate, real-data-only guard, `135×(5×t_head+40×t_full)/3600` projection) |
+| Acquisition & validation tools verified under Python `3.12.15` | **`PASS`** | `tools/download_papila_v2.py` refusal exit `2`; `tools/verify_raw_datasets.py` scratch test confirmed PAPILA, REFUGE1 `training`/`offline_test`/`online_test` + `{0, 128, 255}` masks, zip-slip/corrupt ZIP, `g1020`/`refuge2` exit `2` |
 | Dataset exclusion check (`G1020` unavailable / `REFUGE2` excluded) | **`PASS`** | `scripts/audit.py` output (`unexpected_present: {}`); `data/raw/` empty |
-| Prior-art review & differences recorded (Wundram et al., MIDL 2024) | **`PASS`** | `reports/PRIOR_ART_REVIEW.md` (16 PDF pages + GitHub code reviewed; summarized below) |
+| Prior-art review & differences recorded (Wundram et al., MIDL 2024) | **`PASS`** | `reports/PRIOR_ART_REVIEW.md` (16 PDF pages + GitHub code reviewed) |
 | Kaggle Python `3.12.15` Tesla T4 environment verified | **`PASS`** | `env/kaggle/ENVIRONMENT_REPORT.md` v2, `env/kaggle/evidence/env_verification_py312.json` |
+| WP1 decision proposals documented (`D9`, `D14`, `D11` — all `PROPOSED`) | **`PASS`** | `reports/WP1_DECISION_PROPOSALS.md` (`docs/DECISIONS.md` NOT modified) |
+| Task 2 dataset presence (`PAPILA v2` & `REFUGE1` in `data/raw/`) | **`BLOCKED`** | `data/raw/` is empty (`0` items) |
 | PAPILA v2 official terms confirmed by human (`D1`) | **`BLOCKED`** | `reports/DATASET_PERMISSION_AUDIT.md` (`GPL 3.0+` UPCT/NLM; API `null` retained; visual check & download pending) |
 | REFUGE1 registration, terms & download (`400`/`400`/`400`, `D1`/`D2`) | **`BLOCKED`** | `reports/DATASET_PERMISSION_AUDIT.md` (FAQ verified; truthful non-anonymous registration & download pending) |
 | Actual archive checksums (SHA-256 / MD5 on real files) | **`NOT RUN`** | `D:\GlaucoTrust\data\raw\` is empty |
@@ -214,20 +251,27 @@ Full 16-page PDF + public code review already completed in `reports/PRIOR_ART_RE
 
 ## Deviations
 1. **Schedule slippage (`D15`):** Execution date is `2026-12-21`, past Master Plan WP0 dates (`7–13 Dec 2026`). Master Plan dates untouched; re-baseline pending `D3`.
-2. **`D7` file addition:** Added `scripts/benchmark_d6.py` and `tests/unit/test_benchmark_d6.py` per explicit WP0 continuation Task 3 instruction (script preparation only — no training pipeline or WP1 code).
-3. **`D8` alignment:** `pHash` duplicate detection intentionally omitted from `scripts/audit.py` and deferred to WP2 per Master Plan §9.
-4. **Informational lint note in `tools/`:** `tools/verify_raw_datasets.py:345` emits 1 `UP017` notice under `ruff 0.17.8` (`datetime.UTC`); left unmodified to preserve commit `1e8b280` unchanged.
-5. **Report status labels (`D15`):** Uses `PASS / FAIL / BLOCKED / NOT RUN`.
+2. **`D7` extra file — `reports/WP1_DECISION_PROPOSALS.md`:** Authorized explicitly by human as one extra documentation-only WP0 file (`PROPOSED` items for `D9`, `D14`, `D11`; `docs/DECISIONS.md` left untouched). Revised `2026-12-22` per human review:
+   - `D14`: `class_order` set to `["healthy", "glaucoma", "suspect"]` (index = PAPILA raw code `0, 1, 2`) everywhere, including the JSON example; `"Normal"` is UI display text only.
+   - `D9`: one unified rule — quality-rejected or localisation-failed eye enters `"rejected_no_pred"` column, counts as a false negative for its true class, never receives a predicted class; risk-coverage/AURC rank at lowest confidence (`0.0`) with ties reported explicitly.
+   - `D11`: added empty/invalid predicted mask & localisation-failure rules where GT is good (`Dice = 0`, `IoU = 0`, `vCDR` error undefined with `n_vcdr_undefined`, counted/listed, counted against `valid_rate`, never dropped silently).
+   - `D14` `policy.yaml`: `review_bounds_source` set to `"run_train_fundus_mask_p01_p99"` (*"training images of the run that built this bundle"*, covering both CV runs and the all-PAPILA demo refit).
+3. **`D7` prior file additions (`57fa9b6`):** `scripts/benchmark_d6.py` and `tests/unit/test_benchmark_d6.py` added per explicit prior WP0 continuation Task 3 authorization (benchmark script preparation only — no training pipeline or WP1 code).
+4. **`D8` alignment:** `pHash` duplicate detection intentionally omitted from `scripts/audit.py` and deferred to WP2 per Master Plan §9.
+5. **Informational lint note in `tools/`:** `tools/verify_raw_datasets.py:345` emits 1 `UP017` notice under `ruff 0.17.8` (`datetime.UTC`); left unmodified to preserve commit `1e8b280` unchanged.
+6. **Report status labels (`D15`):** Uses `PASS / FAIL / BLOCKED / NOT RUN`.
 
 ## Not done / problems
 - Real **PAPILA v2** archive not downloaded (`data/raw/papila/` missing) and human licence verification pending (`D1`).
 - Real **REFUGE1** archives not downloaded (`data/raw/refuge1/` missing) and truthful non-anonymous registration pending (`D1`/`D2`).
-- Real archive SHA-256/MD5 checksums not yet computed.
-- 244-patient / 488-eye / `333-87-68` reconciliation not yet executed on real PAPILA files.
-- `D6` EfficientNet-B0 FP32 Tesla T4 benchmark not yet executed.
+- Task 2 dataset verification (`tools/verify_raw_datasets.py`, `scripts/audit.py` on real files) **`BLOCKED`**.
+- Real archive SHA-256/MD5 checksums **`NOT RUN`**.
+- 244-patient / 488-eye / `333-87-68` reconciliation on real PAPILA **`NOT RUN`**.
+- `D6` EfficientNet-B0 FP32 Tesla T4 benchmark **`NOT RUN`** (Kaggle steps intentionally deferred until datasets are present).
 - Kaggle UI weekly quota discrepancy (`30 h` official docs vs `6 h` / `21600s` API) unresolved (`D3`).
 - `tests/unit/*.py` uses temporary synthetic fixtures only; zero synthetic outputs placed in `reports/`.
 
 ## Questions for the human
 1. Complete Steps 1–3 in `reports/HUMAN_ACTION_PACKET.md` (PAPILA v2 visual licence confirmation & download; REFUGE1 truthful non-anonymous registration & download; Kaggle UI quota & Active Events check).
-2. Once real files are placed in `D:\GlaucoTrust\data\raw\`, authorize executing the data-dependent WP0 completion (`scripts/audit.py` on real files + `scripts/benchmark_d6.py` FP32 on Kaggle Python `3.12.15` Tesla T4) to close out G0.
+2. Confirm whether `reports/WP1_DECISION_PROPOSALS.md` (all items `PROPOSED`) looks ready for approval prior to WP1/WP3, including `class_order: ["healthy", "glaucoma", "suspect"]`.
+3. Once real datasets are placed in `D:\GlaucoTrust\data\raw\`, authorize Task 2 verification and the Kaggle private-dataset `D6` FP32 benchmark steps.
