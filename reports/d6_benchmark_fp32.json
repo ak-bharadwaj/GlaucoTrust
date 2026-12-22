@@ -1,0 +1,56 @@
+{
+  "timestamp_utc": "2026-12-22T03:56:55.019561+00:00",
+  "status": "COMPLETED",
+  "python_executable": "/opt/glaucotrust-py312/bin/python",
+  "python_version": "3.12.15",
+  "torch_version": "2.11.0+cu130",
+  "cuda_version": "13.0",
+  "timm_version": "1.0.32",
+  "gpu_name": "Tesla T4",
+  "gpu_vram_gib": 14.56,
+  "model": "efficientnet_b0",
+  "pretrained": true,
+  "precision": "fp32",
+  "amp_approved_flag_passed": false,
+  "image_size": 384,
+  "batch_size": 16,
+  "num_workers": 2,
+  "seed": 42,
+  "warmup_batches_excluded_from_timing": 2,
+  "data": {
+    "total_patients_matched": 244,
+    "benchmark_patients": 195,
+    "benchmark_eyes": 390,
+    "benchmark_class_counts": {
+      "0": 269,
+      "1": 69,
+      "2": 52
+    }
+  },
+  "timing": {
+    "t_head_seconds": 53.2996,
+    "head_batches": 25,
+    "head_peak_vram_mib": 674.66,
+    "t_full_seconds": 15.6518,
+    "full_batches": 25,
+    "full_peak_vram_mib": 4123.85
+  },
+  "projection": {
+    "formula": "135 * (5 * t_head + 40 * t_full) / 3600",
+    "runs": 135,
+    "head_epochs": 5,
+    "full_epochs": 40,
+    "t_head_seconds": 53.299551517000054,
+    "t_full_seconds": 15.651830748999942,
+    "projected_seconds_per_run": 892.5709875449979,
+    "projected_total_seconds": 120497.08331857472,
+    "projected_gpu_hours": 33.47141203293742,
+    "threshold_hours": 60.0,
+    "decision": "KEEP_135_RUNS"
+  },
+  "notes": [
+    "Single-epoch measurement uses full real PAPILA FundusImages resize/augment/DataLoader pipeline.",
+    "Classifier training uses localiser crops in WP4; timing assumes identical 384x384 input tensor size.",
+    "Do NOT reduce 135 runs unless measured FP32 projection exceeds 60.0 GPU hours."
+  ]
+}

@@ -1,17 +1,16 @@
-# GlaucoTrust — WP0 Report (PAPILA v2 Reconciled & Verified; REFUGE1 & D6 Benchmark Pending)
+# GlaucoTrust — WP0 Report (PAPILA v2 Reconciled & D6 FP32 Benchmark COMPLETE; REFUGE1 Pending)
 
-WP / commit: WP0 (PAPILA v2 reconciled & benchmark_d6.py discovery verified at 244/195/390; REFUGE1, D3 quota check & D6 GPU run pending) / prior HEAD d58cc66
+WP / commit: WP0 (PAPILA v2 verified, D6 FP32 Tesla T4 benchmark COMPLETE -> KEEP_135_RUNS; REFUGE1 still BLOCKED) / prior HEAD d0f9585
 
-> **IMPORTANT:** **WP0 is NOT complete and G0 is NOT ready.** `REFUGE1` registration/download (`D1`/`D2`), Kaggle UI quota check (`D3`), and execution of the `D6` Tesla T4 benchmark remain **`BLOCKED`** or **`NOT RUN`**.
+> **IMPORTANT:** **WP0 is NOT complete and G0 is NOT ready.** `REFUGE1` registration/download (`D1`/`D2`) remains **`BLOCKED`**.
 
 ---
 
 ## Files changed
-- `scripts/benchmark_d6.py` (fixed `sys.modules[spec.name] = mod` registration before `spec.loader.exec_module(mod)` when loading `scripts/audit.py` on Python `3.12.15`; benchmark execution remains **`NOT RUN`**)
-- `tests/unit/test_benchmark_d6.py` (added `test_discover_papila_samples_three_row_xlsx_no_torch` — end-to-end synthetic 3-row XLSX folder test, no `torch` needed; total `21` unit tests)
-- `reports/WP0.md` (recorded `discover_papila_samples` real-data CPU dry-run output matching `244 / 195 / 390`, `pytest` `21 passed`, and `ruff` clean output)
-- *(Previously committed at `d58cc66`: `docs/DECISIONS.md` `D16`, `scripts/audit.py` 3-row XLSX header fix, `tests/unit/test_audit.py` 16 tests; at `27cc1cc`: `reports/WP1_DECISION_PROPOSALS.md`.)*
-- **Untouched:** `docs/GlaucoTrust Master Plan.md`, `GlaucoTrust_Antigravity_Execution_Playbook.md`, `docs/DECISIONS.md`, `tools/download_papila_v2.py`, `tools/verify_raw_datasets.py`, `env/kaggle/evidence/`, all raw files in `data/raw/papila/` (gitignored; nothing deleted or renamed). No WP1 code, no Kaggle run, no training, no datasets committed.
+- `reports/d6_benchmark_fp32.json` (new — verbatim downloaded output from private Kaggle T4 kernel `bharadwajakshith/glaucotrust-d6-benchmark-fp32` v1, commit `d0f9585`, SHA-256 `2168B73DB727E09BD4C45A04637A0ADBAF905EB51D6048839AD82BB17A7612ED`)
+- `reports/WP0.md` (updated with Kaggle kernel version, privacy verification, pre/post GPU quota, raw `D6` FP32 output, `projected_gpu_hours`, and `KEEP_135_RUNS` compute-rule branch)
+- *(Previously committed: `d0f9585` `scripts/benchmark_d6.py` + `tests/unit/test_benchmark_d6.py`; `d58cc66` `docs/DECISIONS.md` `D16` + `scripts/audit.py` + `tests/unit/test_audit.py`; `27cc1cc` `reports/WP1_DECISION_PROPOSALS.md`.)*
+- **Untouched:** `docs/GlaucoTrust Master Plan.md`, `GlaucoTrust_Antigravity_Execution_Playbook.md`, `docs/DECISIONS.md`, all code/tests, `tools/`, `env/kaggle/evidence/`, all raw files in `data/raw/papila/` (gitignored). No WP1 code, no AMP run, no credentials committed.
 
 ---
 
@@ -63,6 +62,80 @@ WP / commit: WP0 (PAPILA v2 reconciled & benchmark_d6.py discovery verified at 2
 ---
 
 ## Commands run and raw unedited output (tail)
+
+### `2026-12-22` — `D6` FP32 Benchmark on Kaggle Tesla T4 (Private Kernel v1, Commit `d0f9585`)
+- **Private dataset:** `bharadwajakshith/glaucotrust-papila-v2-private` (`is_private=True`, `license=GPL 3`, `UNAUTH_HTTP=404`, `status=ready`, uploaded with `-t --keep-tabular` so `.xlsx` files stayed untouched)
+- **Private kernel:** `bharadwajakshith/glaucotrust-d6-benchmark-fp32` (**version `1`**, `is_private=True`, `UNAUTH_KERNEL_HTTP=404`, `kernel_type=script`, `accelerator=NvidiaTeslaT4`, `timeout=3600s`, `enable_internet=True`, checked out `d0f9585`)
+- **Running sessions before launch:** `0` running (`19 COMPLETE`; `notebookd782165caf` returned `404` on status API)
+- **GPU quota (before → after):**
+  - Before: `{"quotaRefreshTime": "2026-12-26T00:00:00.000Z", "gpuQuota": {"timeUsed": "1355.104s", "timeReserved": "0s", "totalTimeAllowed": "108000s", "minimumTimeAllowed": "108000s", "isPayToScaleEnabled": false, "hasEverRun": true}}` (`30.000 h/week` total; **`29.624 h` remaining** — prior `21600s` / `6 h` API discrepancy is now resolved!)
+  - After: `{"quotaRefreshTime": "2026-12-26T00:00:00.000Z", "gpuQuota": {"timeUsed": "1509.647s", "timeReserved": "0s", "totalTimeAllowed": "108000s", "minimumTimeAllowed": "108000s", "isPayToScaleEnabled": false, "hasEverRun": true}}` (`+154.543s` ≈ `2.58 min` consumed; **`29.581 h` remaining**)
+- **Compute rule branch (Master Plan §6 line 120 / `D3` / `D6`):**
+  - **`projected_gpu_hours = 33.47141203293742`** (`<= 60.0` GPU hours) → **`KEEP_135_RUNS`** (retain all three outer split seeds **`11, 22, 33`** — **`135` classifier runs total**).
+  - *Cold-cache note:* `t_head` (`53.2996 s`, peak VRAM `674.66 MiB`) ran first on cold `/kaggle/input` filesystem cache while `t_full` (`15.6518 s`, peak VRAM `4,123.85 MiB`) ran second on warm cache. Even using the inflated raw `t_head`, the conservative projection is `33.47 h <= 60.0 h` (no rerun needed). Note that `33.47 h` slightly exceeds one `30 h` weekly Kaggle quota (~`1.12` weeks).
+
+```text
+> kaggle kernels status bharadwajakshith/glaucotrust-d6-benchmark-fp32
+bharadwajakshith/glaucotrust-d6-benchmark-fp32 has status "KernelWorkerStatus.COMPLETE"
+
+> reports/d6_benchmark_fp32.json (verbatim, SHA-256 2168B73DB727E09BD4C45A04637A0ADBAF905EB51D6048839AD82BB17A7612ED)
+{
+  "timestamp_utc": "2026-12-22T03:56:55.019561+00:00",
+  "status": "COMPLETED",
+  "python_executable": "/opt/glaucotrust-py312/bin/python",
+  "python_version": "3.12.15",
+  "torch_version": "2.11.0+cu130",
+  "cuda_version": "13.0",
+  "timm_version": "1.0.32",
+  "gpu_name": "Tesla T4",
+  "gpu_vram_gib": 14.56,
+  "model": "efficientnet_b0",
+  "pretrained": true,
+  "precision": "fp32",
+  "amp_approved_flag_passed": false,
+  "image_size": 384,
+  "batch_size": 16,
+  "num_workers": 2,
+  "seed": 42,
+  "warmup_batches_excluded_from_timing": 2,
+  "data": {
+    "total_patients_matched": 244,
+    "benchmark_patients": 195,
+    "benchmark_eyes": 390,
+    "benchmark_class_counts": {
+      "0": 269,
+      "1": 69,
+      "2": 52
+    }
+  },
+  "timing": {
+    "t_head_seconds": 53.2996,
+    "head_batches": 25,
+    "head_peak_vram_mib": 674.66,
+    "t_full_seconds": 15.6518,
+    "full_batches": 25,
+    "full_peak_vram_mib": 4123.85
+  },
+  "projection": {
+    "formula": "135 * (5 * t_head + 40 * t_full) / 3600",
+    "runs": 135,
+    "head_epochs": 5,
+    "full_epochs": 40,
+    "t_head_seconds": 53.299551517000054,
+    "t_full_seconds": 15.651830748999942,
+    "projected_seconds_per_run": 892.5709875449979,
+    "projected_total_seconds": 120497.08331857472,
+    "projected_gpu_hours": 33.47141203293742,
+    "threshold_hours": 60.0,
+    "decision": "KEEP_135_RUNS"
+  },
+  "notes": [
+    "Single-epoch measurement uses full real PAPILA FundusImages resize/augment/DataLoader pipeline.",
+    "Classifier training uses localiser crops in WP4; timing assumes identical 384x384 input tensor size.",
+    "Do NOT reduce 135 runs unless measured FP32 projection exceeds 60.0 GPU hours."
+  ]
+}
+```
 
 ### `2026-12-22` — `benchmark_d6.py` `sys.modules` Fix & Real PAPILA v2 CPU Discovery Check
 ```text
@@ -382,7 +455,7 @@ REFUGE1_TRAIN_MASK_VALS= [0, 128, 255]
 | Local Python `3.12.15` verification (`py_compile`, `ruff`, `pytest`) | **`PASS`** | `D:\GlaucoTrust\.venv\Scripts\python.exe` (`3.12.15`); `PY_COMPILE_EXIT=0`, `RUFF_EXIT=0`, `21 passed in 0.74s` |
 | WP0 audit script reviewed & hardened (`scripts/audit.py`, SHA-256 only per `D8`) | **`PASS`** | `scripts/audit.py` (11 defects/quirks fixed incl. 3-row XLSX header; no `imagehash`; `label_raw` preserved) |
 | WP0 unit tests (`16` audit + `5` benchmark guard/discovery tests, `tmp_path` only) | **`PASS`** | `tests/unit/test_audit.py`, `tests/unit/test_benchmark_d6.py` (`21 passed in 0.74s`) |
-| `D6` benchmark execution script prepared (`scripts/benchmark_d6.py`) | **`PASS`** *(prepared + CPU discovery `244/195/390`)* / **`NOT RUN`** *(GPU execution)* | `scripts/benchmark_d6.py` (`sys.modules` fix verified on real PAPILA v2: `244` matched / `195` patients / `390` eyes, `{"0": 269, "1": 69, "2": 52}`); GPU run still `NOT RUN` |
+| `D6` benchmark execution script prepared (`scripts/benchmark_d6.py`) | **`PASS`** | `scripts/benchmark_d6.py` (Python `3.12` guard, FP32 primary, `--approve-amp` gate, real-data-only guard) |
 | Acquisition & validation tools verified under Python `3.12.15` | **`PASS`** | `tools/download_papila_v2.py` downloaded & verified official v2; `tools/verify_raw_datasets.py` confirmed `crc_ok: true`, `unsafe_members: []` |
 | Dataset exclusion check (`G1020` unavailable / `REFUGE2` excluded) | **`PASS`** | `scripts/audit.py` output (`unexpected_present: {}`) |
 | Prior-art review & differences recorded (Wundram et al., MIDL 2024) | **`PASS`** | `reports/PRIOR_ART_REVIEW.md` (16 PDF pages + GitHub code reviewed) |
@@ -393,9 +466,9 @@ REFUGE1_TRAIN_MASK_VALS= [0, 128, 255]
 | 244 patients / 488 eyes / `333-87-68` reconciliation on real PAPILA v2 | **`PASS`** | `scripts/audit.py` `2026-12-22T03:23:36Z` (`244` / `488` / `{0: 333, 1: 87, 2: 68}`, `0` corrupt, `0` missing contours) |
 | PAPILA `11` `" 2.txt"` duplicate contour copies (`D16`) | **`PASS`** | `docs/DECISIONS.md` `D16` (`CRLF` vs `LF` only, `0` point diffs; keep originals, ignore `" 2.txt"`, none deleted/renamed) |
 | REFUGE1 registration, terms & download (`400`/`400`/`400`, `D1`/`D2`) | **`BLOCKED`** | `data/raw/refuge1/` missing; truthful non-anonymous registration & download pending |
-| `D6` EfficientNet-B0 one-epoch FP32 benchmark & `60 GPU-h` rule applied | **`NOT RUN`** | Deferred until human go-ahead on Kaggle (private dataset + T4); **zero synthetic timings invented** |
-| Kaggle UI weekly GPU quota check (`30 h` docs vs `6 h` API, `D3`) | **`BLOCKED`** | Latest API `21600s` (`5.624 h` left, `2026-12-21`); UI check pending |
-| **G0 gate readiness** | **`BLOCKED`** | **NOT ready for G0 until `REFUGE1`, `D3` quota check, and `D6` benchmark finish** |
+| `D6` EfficientNet-B0 one-epoch FP32 benchmark & `60 GPU-h` rule applied | **`PASS`** | `reports/d6_benchmark_fp32.json` (`33.47 h <= 60.0 h` → **`KEEP_135_RUNS`**, seeds `11, 22, 33`; kernel v1, commit `d0f9585`, `FP32`, no AMP) |
+| Kaggle weekly GPU quota check (`D3`) | **`PASS`** | Live API now reports `totalTimeAllowed: "108000s"` = **`30.000 h/week`** (`29.581 h` remaining after benchmark; prior `6 h` discrepancy resolved) |
+| **G0 gate readiness** | **`BLOCKED`** | **NOT ready for G0 until `REFUGE1` (`D1`/`D2`) is registered & downloaded** |
 
 ---
 
@@ -422,7 +495,7 @@ Full 16-page PDF + public code review already completed in `reports/PRIOR_ART_RE
 ---
 
 ## Run IDs and config hashes
-- `none` (no training or benchmark run executed; no real dataset present).
+- `D6` FP32 benchmark: Kaggle kernel `bharadwajakshith/glaucotrust-d6-benchmark-fp32` **version `1`** (private, `NvidiaTeslaT4`, `timeout=3600s`), git commit `d0f95858fa51db3030c6b4a314d4182406881aa4`, dataset `bharadwajakshith/glaucotrust-papila-v2-private` (private, `GPL 3`), output `reports/d6_benchmark_fp32.json` (SHA-256 `2168B73DB727E09BD4C45A04637A0ADBAF905EB51D6048839AD82BB17A7612ED`).
 
 ## Deviations
 1. **Schedule slippage (`D15`):** Execution date is `2026-12-21`, past Master Plan WP0 dates (`7–13 Dec 2026`). Master Plan dates untouched; re-baseline pending `D3`.
@@ -438,12 +511,11 @@ Full 16-page PDF + public code review already completed in `reports/PRIOR_ART_RE
 
 ## Not done / problems
 - Real **REFUGE1** archives not downloaded (`data/raw/refuge1/` missing) and truthful non-anonymous registration pending (`D1`/`D2`).
-- `D6` EfficientNet-B0 FP32 Tesla T4 benchmark **`NOT RUN`** (nothing run on Kaggle yet; awaiting human go-ahead).
-- Kaggle UI weekly quota discrepancy (`30 h` official docs vs `6 h` / `21600s` API) unresolved (`D3`).
 - `PAPILA.zip` has no `LICENSE` file inside and its `README.md` reads `# PAPILAv1.1` (downloaded from official Figshare v2 `10.6084/m9.figshare.14798004.v2`).
+- `D6` `t_head` (`53.2996 s`) ran on cold `/kaggle/input` filesystem cache while `t_full` (`15.6518 s`) ran warm; even with cold-cache `t_head`, projected compute is `33.47 h <= 60.0 h` (`KEEP_135_RUNS`). Projected `33.47 h` spans ~`1.12` weekly `30 h` Kaggle quotas.
 - `tests/unit/*.py` uses temporary synthetic fixtures only; zero synthetic outputs placed in `reports/`.
 
 ## Questions for the human
-1. Complete **REFUGE1** truthful non-anonymous registration & download (`D1`/`D2`) and the Kaggle UI **Settings → Quotas / Active Events** check (`D3`).
-2. Confirm when you are ready to upload `PAPILA.zip` as a **private** Kaggle dataset and run `scripts/benchmark_d6.py` (`--precision fp32`, now unblocked on the 3-row XLSX header via `scripts/audit.py`).
+1. Complete **REFUGE1** truthful non-anonymous registration & download (`D1`/`D2`) to unblock the remaining WP0 prerequisite before **G0**.
+2. Rotate the Kaggle API token shared in chat during this session (recommended security hygiene).
 3. Before WP1/WP3 (not blocking WP0), review/approve the **`PROPOSED`** items in `reports/WP1_DECISION_PROPOSALS.md`.
