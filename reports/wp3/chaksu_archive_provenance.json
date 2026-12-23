@@ -1,0 +1,74 @@
+[
+  {
+    "archive": {
+      "name": "Test.zip",
+      "size_bytes": 2704908552,
+      "expected_size_bytes": 2704908552,
+      "size_match": true,
+      "md5": "9fdac2596e1e884c7a19dabce1ee7339",
+      "expected_md5": "9fdac2596e1e884c7a19dabce1ee7339",
+      "md5_match": true,
+      "sha256": "90E89AD01BFB0C4C238BA22A4A46AB46B5849E2FC9253C7BDA09509F6CA259FA",
+      "download_seconds": 12.0,
+      "ok": true
+    },
+    "extracted": {
+      "images": 336,
+      "disc_staple": 336,
+      "cup_staple": 336,
+      "by_cam": {
+        "Forus": {
+          "images": 31,
+          "disc": 31,
+          "cup": 31
+        },
+        "Remidio": {
+          "images": 264,
+          "disc": 264,
+          "cup": 264
+        },
+        "Bosch": {
+          "images": 41,
+          "disc": 41,
+          "cup": 41
+        }
+      }
+    }
+  },
+  {
+    "archive": {
+      "name": "Train.zip",
+      "size_bytes": 8629271653,
+      "expected_size_bytes": 8629271653,
+      "size_match": true,
+      "md5": "116970c47a89d435523f5c371b8d74a6",
+      "expected_md5": "116970c47a89d435523f5c371b8d74a6",
+      "md5_match": true,
+      "sha256": "3C0FB482D6B711A8DB418F98797007163DB3E5BCB5ABCA3D8FFD0C462F9EDF37",
+      "download_seconds": 299.5,
+      "ok": true
+    },
+    "extracted": {
+      "images": 1009,
+      "disc_staple": 1009,
+      "cup_staple": 1009,
+      "by_cam": {
+        "Forus": {
+          "images": 95,
+          "disc": 95,
+          "cup": 95
+        },
+        "Remidio": {
+          "images": 810,
+          "disc": 810,
+          "cup": 810
+        },
+        "Bosch": {
+          "images": 104,
+          "disc": 104,
+          "cup": 104
+        }
+      }
+    }
+  }
+]

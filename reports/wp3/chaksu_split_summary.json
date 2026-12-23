@@ -1,0 +1,36 @@
+{
+  "scheme": "Option A: pooled 85/15 stratified by camera, known Bosch P<n> pairs grouped",
+  "seed": 42,
+  "val_fraction_target": 0.15,
+  "split_hash": "9DE9A739C27A8F8D589D4B982CE4E98A3258A9DB2F3EB0A8946918A601988127",
+  "total_images": 1345,
+  "train_images": 1143,
+  "val_images": 202,
+  "by_camera": {
+    "Bosch": {
+      "total": 145,
+      "train": 123,
+      "val": 22,
+      "unique_groups": 115,
+      "grouped_multi_image_patients": 30
+    },
+    "Forus": {
+      "total": 126,
+      "train": 107,
+      "val": 19,
+      "unique_groups": 126,
+      "grouped_multi_image_patients": 0
+    },
+    "Remidio": {
+      "total": 1074,
+      "train": 913,
+      "val": 161,
+      "unique_groups": 1074,
+      "grouped_multi_image_patients": 0
+    }
+  },
+  "known_patient_id_rows": 60,
+  "missing_patient_id_rows_image_level": 1285,
+  "patient_overlap_count": 0,
+  "papila_paths_present": 0
+}
