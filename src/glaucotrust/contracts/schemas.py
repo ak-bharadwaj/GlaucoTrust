@@ -38,8 +38,8 @@ ReferralReason = Literal[
     "anatomy_unavailable",
     "localization_failed",
 ]
-DatasetId = Literal["papila", "refuge1"]
-DatasetVersion = Literal["papila-v2", "refuge1-miccai2018"]
+DatasetId = Literal["papila", "chaksu"]
+DatasetVersion = Literal["papila-v2", "chaksu-v2"]
 ManifestRole = Literal[
     "classification_and_seg_eval",
     "ext_seg_train",
@@ -335,6 +335,10 @@ class ManifestRow(StrictModel):
             )
         if not self.label_raw and self.label_mapped:
             raise ValueError("label_mapped cannot be set when label_raw is empty")
+        if self.dataset_id == "papila" and self.dataset_version != "papila-v2":
+            raise ValueError("dataset_id='papila' requires dataset_version='papila-v2'")
+        if self.dataset_id == "chaksu" and self.dataset_version != "chaksu-v2":
+            raise ValueError("dataset_id='chaksu' requires dataset_version='chaksu-v2'")
         if self.role == "excluded" and not self.exclude_reason:
             raise ValueError("role='excluded' requires a non-empty exclude_reason")
         if self.role != "classification_and_seg_eval" and any(

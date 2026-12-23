@@ -138,15 +138,45 @@ def test_manifest_row_enums_and_exclusions() -> None:
     )
     assert ok_row.label_mapped == "suspect"
 
-    # Excluded datasets G1020 / REFUGE2 rejected by schema
-    with pytest.raises(ValidationError):
+    # Excluded/replaced datasets (G1020, REFUGE2, REFUGE1) rejected by schema
+    for bad_ds, bad_ver in (
+        ("g1020", "papila-v2"),
+        ("refuge2", "papila-v2"),
+        ("refuge1", "refuge1-miccai2018"),
+    ):
+        with pytest.raises(ValidationError):
+            ManifestRow(
+                image_id="G1",
+                dataset_id=bad_ds,  # type: ignore[arg-type]
+                dataset_version=bad_ver,  # type: ignore[arg-type]
+                patient_id="P1",
+                image_path="x",
+                sha256="B" * 64,
+                role="ext_seg_train",
+            )
+
+    # Chákṣu v2 accepted for external segmentation rows
+    chaksu_row = ManifestRow(
+        image_id="chaksu_train_bosch_P8_Image1",
+        dataset_id="chaksu",
+        dataset_version="chaksu-v2",
+        patient_id="chaksu_bosch_P8",
+        image_path="chaksu/images/train/Bosch/P8_Image1.JPG",
+        sha256="C" * 64,
+        role="ext_seg_train",
+    )
+    assert chaksu_row.dataset_id == "chaksu"
+    assert chaksu_row.dataset_version == "chaksu-v2"
+
+    # Mismatched dataset_id <-> dataset_version rejected
+    with pytest.raises(ValidationError, match="requires dataset_version"):
         ManifestRow(
-            image_id="G1",
-            dataset_id="g1020",  # type: ignore[arg-type]
+            image_id="C1",
+            dataset_id="chaksu",
             dataset_version="papila-v2",
             patient_id="P1",
             image_path="x",
-            sha256="B" * 64,
+            sha256="C" * 64,
             role="ext_seg_train",
         )
 
@@ -168,9 +198,9 @@ def test_manifest_row_enums_and_exclusions() -> None:
     # Outer fold disallowed on external segmentation rows
     with pytest.raises(ValidationError, match="outer folds"):
         ManifestRow(
-            image_id="R1",
-            dataset_id="refuge1",
-            dataset_version="refuge1-miccai2018",
+            image_id="C1",
+            dataset_id="chaksu",
+            dataset_version="chaksu-v2",
             patient_id="P1",
             image_path="x",
             sha256="C" * 64,
