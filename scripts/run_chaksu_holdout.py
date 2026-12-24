@@ -29,7 +29,6 @@ from PIL import Image
 
 from glaucotrust.anatomy.vcdr import compute_sample_vcdr
 from glaucotrust.models.segmentation import (
-    DICE_EPS,
     MASK_THRESHOLD,
     build_unet_effb0,
     save_safetensors,
