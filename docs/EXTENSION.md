@@ -56,15 +56,36 @@ Search verified `2026-12-24` across PubMed E-utilities, arXiv API, OpenAlex, and
 
 ---
 
-## 4. Second-Site Generalisation Check (Drishti-GS Terms)
+## 4. Second-Site Generalisation Check (Drishti-GS & `RIM-ONE DL` Excluded)
 
-- **Checked `2026-12-24`:**
-  - Official Drishti-GS portal (`http://cvit.iiit.ac.in/projects/mip/drishti-gs/mip-dataset2/Home.php` and `https://cvit.iiit.ac.in/`): **DNS resolution failed (`Errno 11001: getaddrinfo failed`)** from this host, while `https://www.iiit.ac.in/` resolved (`HTTP 200`).
-  - Because the official host is unreachable, **exact official licence/terms could NOT be verified**, and third-party Kaggle mirrors are explicitly rejected as proof of licence.
-  - **Status: `UNAVAILABLE / TERMS UNVERIFIED` — Drishti-GS NOT downloaded or used.**
-- **One proposed alternative (`NOT downloaded yet — pending human confirmation`):**
-  - **`RIM-ONE DL`** (University of La Laguna, MIAG): official repository [`https://github.com/miag-ull/rim-one-dl`](https://github.com/miag-ull/rim-one-dl) (`485` images: `313` normal, `172` glaucoma; 3 Spanish hospitals; expert disc & cup masks; paper DOI [`10.5566/ias.2346`](https://doi.org/10.5566/ias.2346)).
-  - **Exact quoted README terms (`2026-12-24`, HTTP `200`, no `LICENSE` file in repo):**
-    > *"Data included in this database can only be used for research and educational purposes, free of charge and without requesting permission to the authors. Copy, redistribution, and any unauthorized commercial use are prohibited. In order to use this database and have comparable results among different publications, please use the original partitions described below for training and testing purposes. Moreover, **use only the data included in RIM-ONE DL**, do not add more images from different databases to train your model or tune your algorithm."*
-  - **Caveat requiring human confirmation before use:** Confirm whether the benchmarking guideline (*"use only the data included in RIM-ONE DL..."*) permits zero-shot evaluation / scalar-vCDR adaptation of a Chákṣu-trained segmenter.
-- **Per instruction:** Continuing all **PAPILA v2** extension arms immediately.
+- **Drishti-GS (`EXCLUDED — unreachable`):**
+  - Checked twice (`2026-12-24`, including one explicit retry): `http://cvit.iiit.ac.in/projects/mip/drishti-gs/mip-dataset2/Home.php` and `https://cvit.iiit.ac.in/projects/mip/drishti-gs/mip-dataset2/Home.php` both failed DNS resolution (`Errno 11001: getaddrinfo failed`). Third-party Kaggle mirrors are rejected as proof of licence. **Left out permanently.**
+- **`RIM-ONE DL` (`EXCLUDED — README forbids cross-database training/tuning`):**
+  - Checked official repository [`https://github.com/miag-ull/rim-one-dl`](https://github.com/miag-ull/rim-one-dl) (`2026-12-24`, HTTP `200`, no `LICENSE` file). Its README explicitly states:
+    > *"Moreover, **use only the data included in RIM-ONE DL**, do not add more images from different databases to train your model or tune your algorithm."*
+  - **Do NOT download or use `RIM-ONE DL`.**
+
+---
+
+## 5. Additional Target Sites — Camera Hold-Outs Within Chákṣu v2 (`CC BY 4.0`)
+
+Because Drishti-GS is unreachable and `RIM-ONE DL` forbids combining databases, two leave-one-camera-out sites inside **Chákṣu v2** (`10.6084/m9.figshare.20123135.v2`, `CC BY 4.0`, `D20`) test the exact same frozen protocol:
+
+- **Hold-out (a) — Target `Bosch` (`145` images):**
+  - Base segmenter trained strictly on **`Remidio + Forus`** (`1,074 + 126 = 1,200` images, 85/15 train/val split stratified by camera, `seed = 42`). **Zero `Bosch` images train, validate, or select checkpoints.**
+- **Hold-out (b) — Target `Forus` (`126` images):**
+  - Base segmenter trained strictly on **`Remidio + Bosch`** (`1,074 + 145 = 1,219` images, 85/15 train/val split stratified by camera, `seed = 42`, known `Bosch` `P<n>` pairs grouped in the same split). **Zero `Forus` images train, validate, or select checkpoints.**
+- **Exact protocol parity with PAPILA extension (§2):**
+  - Same architecture (`smp.Unet`, `efficientnet-b0`, `imagenet`), loss (`0.5 × soft_dice(eps=1e-6) + 0.5 × bce`), optimizer/hyperparams (`lr = 3e-4`, `wd = 1e-4`, `bs = 8`, `max_epochs = 100`, `patience = 15`, `seed = 42`), `K ∈ {0, 5, 10, 20, 50}`, same arms (`no_adaptation`, `offset`, `linear`, `cup_threshold`, `number_only_decoder`, `mask_finetune` `20` draws), and same success rule (`vCDR MAE <= 0.10` in `>= 97.5%` of draws), using **`STAPLE` `vCDR`** as target reference.
+  - **Unit of sampling disclosure:** Where patient IDs are unavailable in Chákṣu filenames (`Forus`, and non-`P*` `Bosch` images), **`K` counts images** (known `Bosch` `P<n>` image pairs are grouped together so no patient leaks between adapt and eval).
+  - **Required zero-shot bias report:** Report exact zero-shot bias (`mean(pred_vcdr - gt_vcdr)` and median bias) with **no adaptation (`K = 0`)** for both `Bosch` and `Forus`.
+  - **Diagnosis AUC note:** Chákṣu `STAPLE` bundle contains no diagnosis labels; report `glaucoma_vs_healthy_auc = N/A (no labels in bundle)` rather than inferring labels.
+
+---
+
+## 6. GPU Execution Priority Order
+
+1. **Priority 1:** Finish **`WP4`** (`s22`, `s33`), run `scripts/evaluate_outer.py` once, and check **`G2`**.
+2. **Priority 2:** Run **`PAPILA` GPU extension arms** (`glaucotrust-ext-vcdr-gpu`).
+3. **Priority 3:** Run the **two Chákṣu camera hold-out trainings & extension evaluations** (`(a)` target `Bosch`, `(b)` target `Forus`).
+*(Main-study `WP6` TTA anatomy, `WP8` R2/Grad-CAM, and `WP9` all-PAPILA `B1` demo refit execute cleanly around Priority 1–2 slots without violating the priority above.)*
