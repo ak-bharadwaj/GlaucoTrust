@@ -31,7 +31,8 @@
 | **D18** | `scikit-learn >= 1.8.0` pin (PR #32540) | **`APPROVED`** | §6, §9 (WP2) | Excludes buggy `1.6.1` `StratifiedGroupKFold(shuffle=True)` | `pyproject.toml` `>=1.8.0,<2`; lock pins `1.9.1` (`1.10.0` DLL blocked by Windows policy) |
 | **D19** | Automated SIFT/RANSAC duplicate screen (NOT human review) | **`APPROVED`** | §4, §9 (WP2) | **Explicit approved deviation** from §4 human review of all `308` `pHash <= 6` pairs | **`0` flagged** (`max=4` vs locked `thr=7`); **NOT human review**; human review **PENDING** for any flagged pair |
 | **D20** | Replace `REFUGE1` with **Chákṣu v2** (`CC BY 4.0`), `STAPLE` masks, Option A split | **`APPROVED`** | §2 Rule 4, §4, §5.1, §6, §9, §11, Sources | **Supersedes `REFUGE1` parts of `D2` and `D17`**; reason: `REFUGE1` publication requires email approval | **Approved `2026-12-23`:** `STAPLE` masks + pooled 85/15 camera-stratified split (`seed=42`, known Bosch `P<n>` grouped, missing patient IDs disclosed); PAPILA stays eval-only |
-| **D21** | One disclosed PAPILA-informed retry for **G1 only** (fixed augmentation recipe) | **`APPROVED`** | §2 Rule 4, §9 (G1) | **Amends `D4` for G1 only** (uses §9's single G1 retry); **D4 still applies to G3** | Fixed recipe; same split/seed/arch/loss/threshold/crop scale; 3 GPU-h cap; no second retry (pass or fail) |
+| **D21** | One disclosed PAPILA-informed retry for **G1 only** (fixed augmentation recipe) | **`APPROVED — EXECUTED`** | §2 Rule 4, §9 (G1) | **Amends `D4` for G1 only** (uses §9's single G1 retry); **D4 still applies to G3** | Completed: **`full_disc_in_crop_mean = 0.99385`** (`485/488`); v1 `FAIL` (`0.91701`) preserved |
+| **D22** | G1 approval (`>= 0.95` met) & parallel WP4 / WP5 authorization | **`APPROVED`** | §2 Rule 1, §9 (G1, WP4, WP5) | **Explicit approved deviation:** WP4 and WP5 may run in parallel | G1 approved (`0.99385 >= 0.95`); G2 & G3 NOT approved; WP4 resumable (`135` runs, zero cuts); `D4` still applies to G3 |
 
 ---
 
@@ -304,3 +305,16 @@
   - Seed `42`, `smp.Unet` (`efficientnet-b0`, `imagenet`), `0.5*soft_dice(eps=1e-6) + 0.5*bce`, `lr=3e-4`, `weight_decay=1e-4`, `batch_size=8`, `max_epochs=100`, `patience=15`, `expected_fg=255`
   - Evaluation mask threshold `0.5`, crop scale `3.0`, min disc area fraction `0.001`
 - **Compute cap & hard stop rules:** Train **once** on Kaggle Tesla T4 (cap **3.0 GPU hours**), evaluate G1 **once**, save new outputs beside v1 (`localizer_d21_train_metrics.json`, `g1_d21_eval_summary.json`, `g1_d21_eval_per_eye.csv`), and report both runs side by side. **No second retry, pass or fail.** Do not self-approve G1 or start WP4.
+
+### D22 — G1 Approval & Parallel WP4 / WP5 Fast-Track Authorization
+- **Status:** **`APPROVED`** (`2026-12-24`, explicit human fast-track authorization triggered by `D21` `G1 = 0.99385 >= 0.95`)
+- **Master Plan reference:** §2 Rule 1 (deviation: parallel WP4 and WP5), §9 (G1, WP4, WP5).
+- **Evidence:**
+  - `D21` single retry run `bharadwajakshith/glaucotrust-wp3-localizer-g1-d21` v1 (commit `313cf02d3ea32e63b46ffc5bd612efe105bbe52d`, CI `51540196503`: `success`, `config_hash` `3114AE8E13A77F507D67AD30DBADC788A5C51ADDB6DB166859C04CE158E4CA23`, `localizer_d21.safetensors` SHA-256 `36A5C493D71904C812605C6CBA779D399FF442BCD8E9C8C1BFC3A482BE19B801`).
+  - `reports/wp3/g1_d21_eval_summary.json`: **`full_disc_in_crop_mean = 0.99385`** (`exp1: 0.99385`, `exp2: 0.99385`, `485/488`), `localization_failed_count = 3` (`RET055OD`, `RET093OD`, `RET268OD`), `mean_disc_dice_avg = 0.90618`. *(Raw JSON `"note"` field came verbatim from `eval_localiser.py`; disclosed explicitly as the single `D21` PAPILA-informed retry.)*
+  - Baseline v1 `FAIL` (`0.91701`) remains preserved unchanged beside `D21` outputs.
+- **Decisions:**
+  1. **G1 is `APPROVED`** using `localizer_d21.safetensors` (SHA-256 `36A5C493...`). The 3 failed-localisation eyes (`RET055OD`, `RET093OD`, `RET268OD`) stay in all denominators as `"rejected_no_pred"` errors per `D9` / `D11 §C`.
+  2. **Parallel WP4 & WP5 deviation approved:** WP4 (135-run nested CV classifier + `scripts/evaluate_outer.py`) and WP5 (Chákṣu-only 2-channel segmenter + zero-shot `S0` on PAPILA) may execute in parallel.
+  3. **Resumable execution rule:** Every WP4 run saves per-run outputs and skips completed runs; zero seeds (`11, 22, 33`), folds (`5×4`), or epochs (`5+40`) may be cut; GPU quota reported after each session.
+  4. **Strict remaining gates:** **`D4` still applies strictly to G3** (no PAPILA-informed segmenter tuning or retries). **Neither G2 nor G3 is pre-approved.**

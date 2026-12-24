@@ -167,3 +167,34 @@ OD misses (exp1): 20   OS misses (exp1): 21   Zero-dice (exp1): 24
 1. **Option 1 — Stop / re-scope (`D4` strict):** Accept G1 `FAIL` on Chákṣu-only single-pass localiser and decide whether to add a second *independently licensed* external dataset (e.g., revisit REFUGE1 email approval or another `CC BY 4.0` fundus disc dataset).
 2. **Option 2 — One blind external-only re-train (no PAPILA tuning, still within `D4` spirit):** Add standard **domain-randomisation augmentations** (colour/brightness/contrast/gamma jitter, random scale/rotation/blur) justified purely by general cross-camera robustness (evaluated on Chákṣu val only, fixed before a single re-eval on PAPILA), explicitly recorded as a new `DECISIONS.md` entry before running.
 3. **Option 3 — Proceed to WP4 with explicit G1 deviation:** Override G1 threshold (e.g., keeping all `24` localisation failures counted as errors per `D9`) — requires explicit human approval and `DECISIONS.md` deviation entry.
+
+
+---
+
+## Side-by-Side Comparison: WP3 v1 (`FAIL`) vs Single Approved `D21` Retry (`PASS` / G1 **`APPROVED`** per `D22`)
+
+> **Disclosure:** `D21` (`docs/DECISIONS.md`) amended `D4` for **G1 only** (Master Plan §9 single PAPILA-informed retry). `D4` remains strictly in force for **G3**. The v1 `FAIL` files (`localizer_train_metrics.json`, `g1_eval_summary.json`, `g1_eval_per_eye.csv`) are **byte-for-byte unchanged**. All `D21` outputs are saved beside them as `localizer_d21_train_metrics.json`, `g1_d21_eval_summary.json`, and `g1_d21_eval_per_eye.csv`. *(Note: the raw JSON `"note"` field in `g1_d21_eval_summary.json` is the verbatim string emitted by `eval_localiser.py`; as disclosed here and in `D21`/`D22`, `D21` was the single PAPILA-informed retry decision.)*
+
+| Metric | WP3 v1 (`flip_only`) | WP3 `D21` Retry (`d21_g1_retry`) |
+|---|---:|---:|
+| Code commit | `d588c4c` | `313cf02` (CI `51540196503`: `success`) |
+| Kaggle kernel (private, T4) | `glaucotrust-wp3-localizer-g1` **v1** | `glaucotrust-wp3-localizer-g1-d21` **v1** |
+| Config hash | `9EAA1350491647C2...` | `3114AE8E13A77F50...` |
+| Checkpoint SHA-256 (private on Kaggle) | `6A096AB485DE8974...` | `36A5C493D71904C8...` |
+| Chákṣu split hash / seed / loss / thr / crop | `9DE9A739...` / `42` / `0.5*Dice+0.5*BCE` / `0.5` / `3.0` | **Identical** |
+| Best epoch / epochs run | `18 / 33` | `36 / 51` |
+| Train wall time (hours) | `0.6013` | `0.9457` (cap `3.0 h`) |
+| Chákṣu val Dice (mean) | `0.97686` | `0.97739` |
+| Chákṣu val Dice (`Bosch` / `Forus` / `Remidio`) | `0.97776` / `0.97631` / `0.97680` | `0.97689` / `0.97762` / `0.97744` |
+| **`full_disc_in_crop_exp1`** | `0.91598` (`447/488`) | **`0.99385` (`485/488`)** |
+| **`full_disc_in_crop_exp2`** | `0.91803` (`448/488`) | **`0.99385` (`485/488`)** |
+| **`full_disc_in_crop_mean` (target `>= 0.95`)** | **`0.91701` (`FAIL`)** | **`0.99385` (`PASS`)** |
+| Localisation failures (`area_frac < 0.001`) | `24` | **`3`** (`RET055OD`, `RET093OD`, `RET268OD`) |
+| Crop-missed-GT (with `localized_ok = True`) | `17` (`exp1`) / `16` (`exp2`) | **`0` / `0`** |
+| Mean disc Dice (`exp1` / `exp2` / avg) | `0.79207` / `0.78616` / `0.78912` | **`0.92492` / `0.88743` / `0.90618`** |
+| Mean disc IoU (avg) | `0.71237` | **`0.83753`** |
+| Mean bbox IoU (avg) | `0.73383` | **`0.85338`** |
+| **G1 Gate Status** | **`FAIL`** (preserved) | **`APPROVED` (`D22`, `2026-12-24`)** |
+
+- **GPU quota (`D21` session):** `4525.532s` → `8771.221s` used out of `108000s` (`+4245.689s` ≈ **`1.179 h`** consumed; **`27.564 h`** remaining of `30.00 h/wk`, refresh `2026-12-26T00:00:00.000Z`).
+- **Remaining 3 failed-localisation eyes:** `RET055OD`, `RET093OD`, `RET268OD` (kept in all WP4/WP5/WP7 denominators as `"rejected_no_pred"` / `Dice = 0, IoU = 0` per `D9` and `D11 §C`).

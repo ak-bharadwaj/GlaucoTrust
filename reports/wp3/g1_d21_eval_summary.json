@@ -1,0 +1,38 @@
+{
+  "timestamp_utc": "2026-12-24T09:05:30.805554+00:00",
+  "evaluation": "zero_shot_papila_v2_g1_localisation",
+  "checkpoint_sha256": "36A5C493D71904C812605C6CBA779D399FF442BCD8E9C8C1BFC3A482BE19B801",
+  "crop_scale": 3.0,
+  "min_disc_area_fraction": 0.001,
+  "mask_threshold": 0.5,
+  "n_eyes": 488,
+  "localization_failed_count": 3,
+  "localization_failed_ids": [
+    "RET055OD",
+    "RET093OD",
+    "RET268OD"
+  ],
+  "full_disc_in_crop_exp1": 0.99385,
+  "full_disc_in_crop_exp2": 0.99385,
+  "full_disc_in_crop_mean": 0.99385,
+  "g1_target": 0.95,
+  "g1_criterion_met": true,
+  "miss_exp1_count": 3,
+  "miss_exp1_ids": [
+    "RET055OD",
+    "RET093OD",
+    "RET268OD"
+  ],
+  "miss_exp2_count": 3,
+  "miss_exp2_ids": [
+    "RET055OD",
+    "RET093OD",
+    "RET268OD"
+  ],
+  "mean_disc_dice_exp1": 0.92492,
+  "mean_disc_dice_exp2": 0.88743,
+  "mean_disc_dice_avg": 0.90618,
+  "mean_disc_iou_avg": 0.83753,
+  "mean_bbox_iou_avg": 0.85338,
+  "note": "Zero-shot evaluation ONLY. No PAPILA-informed tuning or retries performed (D4)."
+}
