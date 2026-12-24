@@ -44,18 +44,33 @@ _UPLOAD_PAGE_TEMPLATE = """<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>GlaucoTrust (WP1 Stub)</title>
+  <title>GlaucoTrust — Research Prototype</title>
+  <style>
+    body {{ font-family: system-ui, -apple-system, sans-serif; max-width: 780px; margin: 2rem auto; padding: 0 1rem; color: #1a202c; line-height: 1.5; }}
+    .banner {{ background: #fff7ed; border-left: 4px solid #c2410c; padding: 0.75rem 1rem; margin: 1rem 0; font-size: 0.95rem; }}
+    .card {{ border: 1px solid #cbd5e1; border-radius: 6px; padding: 1.25rem; margin-top: 1rem; }}
+    button {{ background: #0f766e; color: #fff; border: 0; padding: 0.5rem 1.25rem; border-radius: 4px; cursor: pointer; font-weight: 600; }}
+    .meta {{ color: #475569; font-size: 0.875rem; }}
+  </style>
 </head>
 <body>
-  <h1>GlaucoTrust — Research Prototype (WP1 Stub)</h1>
-  <p><strong>Disclaimer:</strong> Research prototype; not a clinical diagnosis.</p>
-  <p>Limitations: stub pipeline for API/contract verification only; no trained models loaded.</p>
-  <form action="/api/v1/predict" method="post" enctype="multipart/form-data">
-    <input type="hidden" name="csrf_token" value="{csrf_token}">
-    <label for="image">Retinal fundus photograph (JPEG/PNG, &le;10 MB, &ge;512 px):</label>
-    <input id="image" type="file" name="image" accept="image/jpeg,image/png" required>
-    <button type="submit">Submit</button>
-  </form>
+  <h1>GlaucoTrust — Research Prototype ({mode_label})</h1>
+  <div class="banner">
+    <strong>Disclaimer:</strong> Research prototype; not a clinical diagnosis.
+    Grad-CAM heatmaps explain the <em>visual encoder logit only</em>; anatomy features are displayed separately and are not used in the shipped B1 model path because zero-shot segmenter gate G3 failed on PAPILA v2 (D23).
+  </div>
+  <div class="card">
+    <form action="/api/v1/predict" method="post" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{csrf_token}">
+      <label for="image"><strong>Retinal fundus photograph</strong> (JPEG/PNG, &le;10 MB, &ge;512 px shorter side, &le;25 MP):</label><br><br>
+      <input id="image" type="file" name="image" accept="image/jpeg,image/png" required>
+      <button type="submit">Analyze</button>
+    </form>
+  </div>
+  <p class="meta">
+    Single-site, single-camera research dataset (PAPILA v2, Topcon TRC-NW400). No generalisation or clinical claim is supported.
+    Uploads are EXIF-stripped and deleted after 24 hours.
+  </p>
 </body>
 </html>
 """
@@ -77,6 +92,8 @@ def create_app(
     model_unavailable: bool = False,
     inference_lock: threading.Lock | None = None,
     strict_bundle_startup: bool = False,
+    use_real_pipeline: bool = False,
+    device: str = "cpu",
 ) -> Flask:
     """Create the single-process Flask application (debug always off)."""
     app = Flask(__name__)
@@ -124,12 +141,18 @@ def create_app(
             if strict_bundle_startup:
                 raise
 
-    service = StubInferenceService(
-        artifact_store,
-        bundle_version=bundle_version,
-        bundle_model_path=bundle_model_path,
-        scenario=stub_scenario,
-    )
+    service: Any
+    if use_real_pipeline and bundle_loaded and checksums_verified and bundle_dir is not None:
+        from glaucotrust.services.real_pipeline import RealInferenceService
+
+        service = RealInferenceService(Path(bundle_dir), artifact_store, device=device)
+    else:
+        service = StubInferenceService(
+            artifact_store,
+            bundle_version=bundle_version,
+            bundle_model_path=bundle_model_path,
+            scenario=stub_scenario,
+        )
 
     @app.errorhandler(RequestEntityTooLarge)
     def _handle_413(_exc: RequestEntityTooLarge) -> Response:
@@ -151,7 +174,8 @@ def create_app(
     @app.get("/")
     def index() -> Response:
         token = session.setdefault("csrf_token", secrets.token_urlsafe(32))
-        html = _UPLOAD_PAGE_TEMPLATE.format(csrf_token=token)
+        mode_label = f"{bundle_model_path} Real Bundle" if (use_real_pipeline and bundle_loaded) else "WP1 Stub"
+        html = _UPLOAD_PAGE_TEMPLATE.format(csrf_token=token, mode_label=mode_label)
         resp = Response(html, status=200, mimetype="text/html")
         resp.headers["X-Content-Type-Options"] = "nosniff"
         return resp

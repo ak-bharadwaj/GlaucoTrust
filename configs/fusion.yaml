@@ -1,0 +1,17 @@
+# WP7 Late Fusion & Controls configuration (Master Plan §§5.3, 6, 9; D5, D9, D13, D23)
+config_version: "1.0.0"
+task: "wp7_fusion_suite"
+g3_passed: false
+anatomy_status: "negative_exploratory_only"
+c_grid: [0.01, 0.1, 1.0, 10.0]
+class_weight: "balanced"
+max_iter: 2000
+temperature_bounds: [0.05, 10.0]
+target_coverage: 0.80
+c1_permutations: 20
+c1_seed: 42
+bootstrap_resamples: 2000
+bootstrap_seed: 42
+seeds: [11, 22, 33]
+n_outer_folds: 5
+fold_hash_expected: "237D08829B6B93D0AE90507BEFF887CA668625B5B2FED17D6AAEA2758BE5FE95"

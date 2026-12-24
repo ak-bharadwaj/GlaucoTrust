@@ -318,3 +318,15 @@
   2. **Parallel WP4 & WP5 deviation approved:** WP4 (135-run nested CV classifier + `scripts/evaluate_outer.py`) and WP5 (Chákṣu-only 2-channel segmenter + zero-shot `S0` on PAPILA) may execute in parallel.
   3. **Resumable execution rule:** Every WP4 run saves per-run outputs and skips completed runs; zero seeds (`11, 22, 33`), folds (`5×4`), or epochs (`5+40`) may be cut; GPU quota reported after each session.
   4. **Strict remaining gates:** **`D4` still applies strictly to G3** (no PAPILA-informed segmenter tuning or retries). **Neither G2 nor G3 is pre-approved.**
+
+### D23 — `G3 = FAIL` Accepted (No Retry) & Final-Batch WP4–WP9 Authorization
+- **Status:** **`APPROVED`** (`2026-12-24`, explicit human decision)
+- **Master Plan reference:** §2 Rule 1 (deviation: autonomous sequential final batch), §9 (`G2`, `G3`, `WP6`–`WP9`, `G4`), §10 (Risks).
+- **Evidence:** `reports/WP5.md` and `reports/wp5/s0_eval_summary.json` (commit `925897e`, Kaggle `bharadwajakshith/glaucotrust-wp5-segmenter-s0` v1, `segmenter.safetensors` SHA-256 `F649AC3027B2211CCA7C347E520D5EA14B86940D8FB20DD4DC8597F81E13C020`): Chákṣu v2 val disc Dice `0.97621` / cup Dice `0.92058`, zero-shot PAPILA v2 `disc_dice_avg = 0.89932` (`FAIL`), `cup_dice_avg = 0.50728` (`FAIL`), `vcdr_mae_avg = 0.19105` (`FAIL`), `valid_rate = 0.99385` (`PASS`), `papila_paths_in_train_or_val = 0`. Systematic `+0.1820 / +0.1854` vCDR upward bias vs PAPILA experts (`r = 0.7755 / 0.7745`) indicates cross-dataset optic cup definition/convention shift.
+- **Decisions:**
+  1. **`G3 = FAIL` is accepted with NO retry (`D4` enforced).** Anatomy is reported **negative**, and `M1` / `M2` are labelled **exploratory** only.
+  2. **`G4` cannot claim improvement** because `G3` failed (§9 G4 rule). The shipped demo model bundle uses **`B1`** (visual-only).
+  3. **Finish WP4:** complete `s22`, run `s33`, and execute `scripts/evaluate_outer.py` **once**. **`G2` is pre-approved ONLY if `B1` macro-F1 beats the majority-class baseline** under the Master Plan `G2` rule; otherwise stop.
+  4. **Autonomous final-batch deviation approved:** execute `WP6`, `WP7`, `WP8`, and `WP9` sequentially as written without intermediate approval pauses, updating `paper/draft.md` with real results (including both `G1` v1 `FAIL` and `G3` `FAIL` and the Chákṣu switch, removing `REFUGE1` plan claims).
+  5. **Hard stop conditions retained:** stop immediately if `G2` fails, any test or leakage check fails, fold or split hashes change, outer-test evaluation would need rerunning, CI stays red after one fix, or anything conflicts with the Master Plan or `DECISIONS.md`.
+  6. **Private weights verified (`2026-12-24`):** Kaggle `get_kernel` confirmed `isPrivate = True` for `glaucotrust-wp3-localizer-g1-d21` (`wp3_d21_out/localizer_d21.safetensors`), `glaucotrust-wp5-segmenter-s0` (`wp5_out/segmenter.safetensors`), `glaucotrust-wp4-b1-s11` (`5/5` refits), `glaucotrust-wp4-b1-s22`, and `glaucotrust-wp4-b1-s33`. No data or weights committed to Git.
