@@ -34,6 +34,7 @@ from glaucotrust.models.segmentation import (
     save_safetensors,
     soft_dice_bce_loss,
 )
+from glaucotrust.preprocessing.augment import D21_RECIPE_PARAMS, apply_d21_augmentation
 from glaucotrust.preprocessing.geometry import (
     LOCALIZER_SIZE,
     binary_dice_and_iou,
@@ -96,6 +97,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--num-workers", type=int, default=2)
     parser.add_argument("--max-train-hours", type=float, default=10.0)
+    parser.add_argument(
+        "--augment-recipe",
+        choices=("flip_only", "d21_g1_retry"),
+        default="flip_only",
+        help="Training augmentation recipe (default flip_only matches WP3 v1; d21_g1_retry per D21).",
+    )
+    parser.add_argument("--checkpoint-filename", type=str, default="localizer.safetensors")
+    parser.add_argument("--metrics-filename", type=str, default="localizer_train_metrics.json")
     args = parser.parse_args(argv)
 
     import torch
@@ -141,9 +150,9 @@ def main(argv: list[str] | None = None) -> int:
             Image.fromarray(lb_m * 255, mode="L").save(mc, format="PNG")
 
     class CachedDiscDataset(Dataset):
-        def __init__(self, items: list[dict[str, Any]], augment: bool) -> None:
+        def __init__(self, items: list[dict[str, Any]], augment_recipe: str | None) -> None:
             self.items = items
-            self.augment = augment
+            self.augment_recipe = augment_recipe
 
         def __len__(self) -> int:
             return len(self.items)
@@ -155,23 +164,40 @@ def main(argv: list[str] | None = None) -> int:
             with Image.open(cache_dir / f"{iid}_img.png") as im:
                 rgb = im.convert("RGB")
             with Image.open(cache_dir / f"{iid}_disc.png") as mm:
-                mask = (np.asarray(mm, dtype=np.uint8) > 0).astype(np.float32)
+                mask_bin = (np.asarray(mm, dtype=np.uint8) > 0).astype(np.uint8)
 
-            if self.augment and random.random() < 0.5:
-                rgb = rgb.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
-                mask = np.fliplr(mask).copy()
+            if self.augment_recipe == "flip_only":
+                if random.random() < 0.5:
+                    rgb = rgb.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+                    mask_bin = np.fliplr(mask_bin).copy()
+            elif self.augment_recipe == "d21_g1_retry":
+                rgb, mask_bin = apply_d21_augmentation(rgb, mask_bin)
+            elif self.augment_recipe is not None:
+                raise ValueError(f"Unknown augment_recipe: {self.augment_recipe!r}")
+
             x = imagenet_normalize(rgb)
+            mask = mask_bin.astype(np.float32)
             return torch.from_numpy(x), torch.from_numpy(mask).unsqueeze(0), iid, cam
 
+    def _seed_worker(worker_id: int) -> None:
+        wseed = (torch.initial_seed() + worker_id) % (2**32)
+        random.seed(wseed)
+        np.random.seed(wseed)
+
+    g = torch.Generator()
+    g.manual_seed(args.seed)
+
     train_loader = DataLoader(
-        CachedDiscDataset(train_items, augment=True),
+        CachedDiscDataset(train_items, augment_recipe=args.augment_recipe),
         batch_size=args.batch_size,
         shuffle=True,
         num_workers=args.num_workers,
         pin_memory=torch.cuda.is_available(),
+        worker_init_fn=_seed_worker,
+        generator=g,
     )
     val_loader = DataLoader(
-        CachedDiscDataset(val_items, augment=False),
+        CachedDiscDataset(val_items, augment_recipe=None),
         batch_size=args.batch_size,
         shuffle=False,
         num_workers=args.num_workers,
@@ -200,12 +226,14 @@ def main(argv: list[str] | None = None) -> int:
         "loss": f"0.5*soft_dice(eps={DICE_EPS})+0.5*bce",
         "encoder": "efficientnet-b0 (imagenet)",
         "architecture": "smp.Unet",
+        "augment_recipe": args.augment_recipe,
+        "augment_params": D21_RECIPE_PARAMS if args.augment_recipe == "d21_g1_retry" else {"hflip_prob": 0.5},
         "papila_paths_in_train_or_val": 0,
     }
     config_hash = hashlib.sha256(json.dumps(cfg, sort_keys=True).encode("utf-8")).hexdigest().upper()
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    ckpt_path = args.output_dir / "localizer.safetensors"
+    ckpt_path = args.output_dir / args.checkpoint_filename
 
     best_dice = -1.0
     best_epoch = 0
@@ -281,6 +309,9 @@ def main(argv: list[str] | None = None) -> int:
         if epoch == 1 and (elapsed_h * args.max_epochs) > args.max_train_hours:
             print(f"STOP: Projected {elapsed_h * args.max_epochs:.2f}h exceeds {args.max_train_hours}h cap.", flush=True)
             raise SystemExit(3)
+        if elapsed_h >= args.max_train_hours:
+            print(f"STOP: Elapsed {elapsed_h:.3f}h reached {args.max_train_hours}h hard cap at epoch {epoch}.", flush=True)
+            break
         if epochs_no_improve >= args.patience:
             print(f"Early stopping at epoch {epoch} (best={best_epoch}, dice={best_dice:.5f})", flush=True)
             break
@@ -303,7 +334,7 @@ def main(argv: list[str] | None = None) -> int:
         "checkpoint_sha256": hashlib.sha256(ckpt_path.read_bytes()).hexdigest().upper(),
         "history": history,
     }
-    (args.output_dir / "localizer_train_metrics.json").write_text(
+    (args.output_dir / args.metrics_filename).write_text(
         json.dumps(metrics, indent=2) + "\n", encoding="utf-8"
     )
     print(json.dumps({k: v for k, v in metrics.items() if k != "history"}, indent=2), flush=True)

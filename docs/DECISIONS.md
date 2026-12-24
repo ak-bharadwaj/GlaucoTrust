@@ -14,7 +14,7 @@
 | **D1** | Official dataset licences & permitted sources | **`APPROVED`** *(Chákṣu replaces REFUGE1 per D20)* | §2 Rule 8, §4 | Applies §4 fallback; `D20` supersedes `REFUGE1` | **PAPILA v2 `PERMITTED` (GPL 3.0); Chákṣu v2 `CC BY 4.0` (DataCite `cc-by-4.0`, `D20`); G1020 unavailable** |
 | **D2** | REFUGE1 only (REFUGE2 excluded) | **`SUPERSEDED (REFUGE1 part) BY D20`** | §4, §5.1, §10 | `REFUGE1` replaced by **Chákṣu v2** (`D20`) | **`REFUGE2` remains excluded** |
 | **D3** | 60 GPU-h threshold & Kaggle quota | **`APPROVED — CONDITIONAL`** | §6, §9 | None (preserves §6 60 GPU-h threshold) | **Official docs state typical 30 h/wk; API returns 6 h (`21600s`) — unresolved account-level discrepancy**; do not reduce runs without WP0 benchmark evidence |
-| **D4** | No PAPILA-informed tuning or retries at G1/G3 | **`APPROVED`** | §2 Rule 4, §9 (G1, G3) | **Explicit approved deviation/resolution:** enforces §2 Rule 4 over §9 G1/G3 retry wording | Enforced at G1 and G3; bug fixes / external-val-only only |
+| **D4** | No PAPILA-informed tuning or retries at G1/G3 | **`APPROVED`** *(G1 amended by `D21`; G3 unchanged)* | §2 Rule 4, §9 (G1, G3) | **Explicit approved deviation/resolution:** enforces §2 Rule 4 over §9 G1/G3 retry wording | **`D21` allows ONE disclosed PAPILA-informed retry at G1 only; D4 still strictly applies to G3** |
 | **D5** | Point vCDR = TTA mean of valid samples | **`APPROVED`** | §1, §5.2, §5.3, §6 | Clarifies §1 *"single vCDR"* wording to match §5.3 | Report B0 anatomy availability & evaluation coverage in WP7 |
 | **D6** | WP0 EfficientNet-B0 classifier benchmark | **`APPROVED`** | §5.1, §6, §9 | Specifies underspecified benchmark protocol | FP32 primary; AMP optional comparison only; executed in WP0 after D1 |
 | **D7** | WP0 minimal file scope | **`APPROVED`** | §2 Rule 2, §8, §9 | Clarifies WP0 vs WP1 sequencing | Only `scripts/audit.py`, `tests/unit/test_audit.py`, `reports/WP0.md` in WP0; full repo/CI in WP1 |
@@ -31,6 +31,7 @@
 | **D18** | `scikit-learn >= 1.8.0` pin (PR #32540) | **`APPROVED`** | §6, §9 (WP2) | Excludes buggy `1.6.1` `StratifiedGroupKFold(shuffle=True)` | `pyproject.toml` `>=1.8.0,<2`; lock pins `1.9.1` (`1.10.0` DLL blocked by Windows policy) |
 | **D19** | Automated SIFT/RANSAC duplicate screen (NOT human review) | **`APPROVED`** | §4, §9 (WP2) | **Explicit approved deviation** from §4 human review of all `308` `pHash <= 6` pairs | **`0` flagged** (`max=4` vs locked `thr=7`); **NOT human review**; human review **PENDING** for any flagged pair |
 | **D20** | Replace `REFUGE1` with **Chákṣu v2** (`CC BY 4.0`), `STAPLE` masks, Option A split | **`APPROVED`** | §2 Rule 4, §4, §5.1, §6, §9, §11, Sources | **Supersedes `REFUGE1` parts of `D2` and `D17`**; reason: `REFUGE1` publication requires email approval | **Approved `2026-12-23`:** `STAPLE` masks + pooled 85/15 camera-stratified split (`seed=42`, known Bosch `P<n>` grouped, missing patient IDs disclosed); PAPILA stays eval-only |
+| **D21** | One disclosed PAPILA-informed retry for **G1 only** (fixed augmentation recipe) | **`APPROVED`** | §2 Rule 4, §9 (G1) | **Amends `D4` for G1 only** (uses §9's single G1 retry); **D4 still applies to G3** | Fixed recipe; same split/seed/arch/loss/threshold/crop scale; 3 GPU-h cap; no second retry (pass or fail) |
 
 ---
 
@@ -280,3 +281,26 @@
   - **Related amendments approved same date:** `D11 §A` (Chákṣu v2 `STAPLE` mask rules) and `D14` manifest enums (`dataset_id: "papila" | "chaksu"`, `dataset_version: "papila-v2" | "chaksu-v2"`).
 - **Acquisition method:** Local download cancelled (`task-1077`, ~0.3 MiB/s). Archives downloaded and verified one zip at a time on a **Kaggle CPU notebook** (`KAGGLE_API_TOKEN` env var only), extracting only `1.0_Original_Fundus_Images/` + `5.0_OD_OC_Mean_Median_Majority_STAPLE/.../STAPLE/` into a **private** Kaggle dataset (`CC-BY-4.0`).
 - **Remaining documentation follow-up:** `paper/draft.md` still references `REFUGE1` (update separately when requested).
+
+### D21 — One Disclosed PAPILA-Informed Localiser Retry for G1 Only
+- **Status:** **`APPROVED`** (`2026-12-24`, explicit human approval)
+- **Master Plan reference:** §9 G1 (*"Fail: one retry, disclosed as PAPILA-informed; then stop"*), amending **`D4`** for **G1 only**. **`D4` remains strictly in force for G3** (no PAPILA-informed segmenter tuning or retries at G3).
+- **Baseline record preserved unchanged:** WP3 run v1 (`bharadwajakshith/glaucotrust-wp3-localizer-g1` v1, commit `d588c4c`, `localizer.safetensors` SHA-256 `6A096AB485DE8974B6B34BAB37E0FB71E0BB3850526D9A1D3C637BB3FE472277`) is recorded as **G1 `FAIL`** (`full_disc_in_crop_mean = 0.91701`, `exp1: 0.91598`, `exp2: 0.91803`, target `>= 0.95`). Its output files (`reports/wp3/localizer_train_metrics.json`, `reports/wp3/g1_eval_summary.json`, `reports/wp3/g1_eval_per_eye.csv`) remain unchanged.
+- **Disclosure:** This single retry was triggered after observing the zero-shot PAPILA G1 failure (`24` empty masks + `17`/`16` under-segmented discs under cross-camera shift from Chákṣu to Topcon TRC-NW400) and is therefore **explicitly disclosed as PAPILA-informed** at the retry-decision level. **PAPILA images and masks still never train, tune hyperparameters, or select checkpoints.**
+- **Fixed augmentation recipe (locked before training, implemented in `src/glaucotrust/preprocessing/augment.py`):**
+  1. Horizontal flip: `p = 0.5`
+  2. Rotation: uniform `[-15.0, +15.0]` degrees
+  3. Scale: uniform `[0.7, 1.3]`
+  4. Translation: uniform `[-0.10, +0.10]` of image width and height
+     - *(Items 2–4 applied via a single inverse 2D affine transform: `BILINEAR` + black fill `(0, 0, 0)` for RGB; `NEAREST` + fill `0` for the binary mask. Masks follow every geometric transform.)*
+  5. Brightness: factor uniform `[0.7, 1.3]` (±0.3)
+  6. Contrast: factor uniform `[0.7, 1.3]` (±0.3)
+  7. Gamma: uniform `[0.7, 1.5]` in `[0, 1]` RGB
+  8. Mild hue/saturation: hue shift uniform `[-0.04, +0.04]` (±14.4°), saturation factor uniform `[0.8, 1.2]`
+  9. Mild Gaussian blur: `p = 0.5`, radius `sigma` uniform `[0.2, 1.2]` px
+     - *(Items 5–9 modify RGB only; masks remain untouched.)*
+- **Held constant (identical to v1):**
+  - Chákṣu v2 Option A split (`split_hash: 9DE9A739C27A8F8D589D4B982CE4E98A3258A9DB2F3EB0A8946918A601988127`)
+  - Seed `42`, `smp.Unet` (`efficientnet-b0`, `imagenet`), `0.5*soft_dice(eps=1e-6) + 0.5*bce`, `lr=3e-4`, `weight_decay=1e-4`, `batch_size=8`, `max_epochs=100`, `patience=15`, `expected_fg=255`
+  - Evaluation mask threshold `0.5`, crop scale `3.0`, min disc area fraction `0.001`
+- **Compute cap & hard stop rules:** Train **once** on Kaggle Tesla T4 (cap **3.0 GPU hours**), evaluate G1 **once**, save new outputs beside v1 (`localizer_d21_train_metrics.json`, `g1_d21_eval_summary.json`, `g1_d21_eval_per_eye.csv`), and report both runs side by side. **No second retry, pass or fail.** Do not self-approve G1 or start WP4.
