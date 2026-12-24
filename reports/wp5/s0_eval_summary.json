@@ -1,0 +1,46 @@
+{
+  "timestamp_utc": "2026-12-24T11:20:39.490838+00:00",
+  "evaluation": "wp5_s0_zero_shot_papila_v2",
+  "d4_strict_no_g3_retry": true,
+  "localizer_checkpoint_sha256": "36A5C493D71904C812605C6CBA779D399FF442BCD8E9C8C1BFC3A482BE19B801",
+  "segmenter_checkpoint_sha256": "F649AC3027B2211CCA7C347E520D5EA14B86940D8FB20DD4DC8597F81E13C020",
+  "n_eyes": 488,
+  "localization_failed_count": 3,
+  "valid_count": 485,
+  "valid_rate": 0.99385,
+  "n_vcdr_undefined_exp1": 3,
+  "n_vcdr_undefined_exp2": 3,
+  "disc_dice_exp1": 0.92029,
+  "disc_dice_exp2": 0.87836,
+  "disc_dice_avg": 0.89932,
+  "cup_dice_exp1": 0.5203,
+  "cup_dice_exp2": 0.49426,
+  "cup_dice_avg": 0.50728,
+  "disc_iou_avg": 0.82489,
+  "cup_iou_avg": 0.37068,
+  "vcdr_mae_exp1": 0.18973,
+  "vcdr_mae_exp2": 0.19237,
+  "vcdr_mae_avg": 0.19105,
+  "g3_checks": {
+    "disc_dice_ge_0_90": false,
+    "cup_dice_ge_0_75": false,
+    "vcdr_mae_le_0_10": false,
+    "valid_rate_ge_0_90": true
+  },
+  "g3_all_criteria_met": false,
+  "invalid_eyes_count": 3,
+  "invalid_eyes": [
+    {
+      "image_id": "RET055OD",
+      "reason": "localization_failed"
+    },
+    {
+      "image_id": "RET093OD",
+      "reason": "localization_failed"
+    },
+    {
+      "image_id": "RET268OD",
+      "reason": "localization_failed"
+    }
+  ]
+}
