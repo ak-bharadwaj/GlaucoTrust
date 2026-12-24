@@ -1,0 +1,283 @@
+{
+  "timestamp_utc": "2026-12-24T11:55:22.997260+00:00",
+  "protocol": "docs/EXTENSION.md (frozen at 88cf104)",
+  "disclosure": "POST-HOC, PAPILA-INFORMED. NO NOVEL-ALGORITHM CLAIM. G3 = FAIL UNCHANGED.",
+  "source_s0_csv_sha256": "A49F0AEE3840EEE2C8B8AAC2085177087876C9025C4A18262E729BC0CE4DA956",
+  "draws_sha256": "8BDAB25E070C161B0ECFF9597501D35F903A39777A61D22CABB38FC6916FD729",
+  "master_seed": 20261224,
+  "n_draws": 500,
+  "n_valid_eyes": 485,
+  "n_unlocalized_eyes_excluded_from_vcdr": 3,
+  "n_eligible_patients": 244,
+  "n_complete_two_eye_patients_sampled": 241,
+  "zero_shot_cup_dice_avg_all_488": 0.50728,
+  "arms": {
+    "no_adaptation": {
+      "0": {
+        "n_draws": 1,
+        "vcdr_mae_avg": {
+          "mean": 0.19105,
+          "median": 0.19105,
+          "p95": 0.19105,
+          "p97_5": 0.19105,
+          "pct_draws_le_0_10": 0.0,
+          "success_ge_97_5pct": false
+        },
+        "vcdr_mae_exp1": {
+          "mean": 0.18973,
+          "p97_5": 0.18973,
+          "pct_draws_le_0_10": 0.0
+        },
+        "vcdr_mae_exp2": {
+          "mean": 0.19237,
+          "p97_5": 0.19237,
+          "pct_draws_le_0_10": 0.0
+        },
+        "glaucoma_vs_healthy_auc": {
+          "mean": 0.83828,
+          "median": 0.83828,
+          "p02_5": 0.83828,
+          "p97_5": 0.83828
+        },
+        "cup_dice_avg": 0.50728,
+        "cup_dice_note": "unchanged zero-shot baseline (scalar-only calibration does not alter masks)"
+      }
+    },
+    "offset": {
+      "5": {
+        "n_draws": 500,
+        "vcdr_mae_avg": {
+          "mean": 0.09501,
+          "median": 0.09141,
+          "p95": 0.11368,
+          "p97_5": 0.12127,
+          "pct_draws_le_0_10": 81.0,
+          "success_ge_97_5pct": false
+        },
+        "vcdr_mae_exp1": {
+          "mean": 0.09446,
+          "p97_5": 0.12095,
+          "pct_draws_le_0_10": 82.0
+        },
+        "vcdr_mae_exp2": {
+          "mean": 0.09557,
+          "p97_5": 0.1226,
+          "pct_draws_le_0_10": 80.2
+        },
+        "glaucoma_vs_healthy_auc": {
+          "mean": 0.83807,
+          "median": 0.83741,
+          "p02_5": 0.83062,
+          "p97_5": 0.85324
+        },
+        "cup_dice_avg": 0.50728,
+        "cup_dice_note": "unchanged zero-shot baseline (scalar-only calibration does not alter masks)"
+      },
+      "10": {
+        "n_draws": 500,
+        "vcdr_mae_avg": {
+          "mean": 0.09214,
+          "median": 0.09027,
+          "p95": 0.1026,
+          "p97_5": 0.1069,
+          "pct_draws_le_0_10": 92.0,
+          "success_ge_97_5pct": false
+        },
+        "vcdr_mae_exp1": {
+          "mean": 0.0916,
+          "p97_5": 0.10747,
+          "pct_draws_le_0_10": 91.4
+        },
+        "vcdr_mae_exp2": {
+          "mean": 0.09268,
+          "p97_5": 0.10673,
+          "pct_draws_le_0_10": 91.0
+        },
+        "glaucoma_vs_healthy_auc": {
+          "mean": 0.8385,
+          "median": 0.83673,
+          "p02_5": 0.82635,
+          "p97_5": 0.85819
+        },
+        "cup_dice_avg": 0.50728,
+        "cup_dice_note": "unchanged zero-shot baseline (scalar-only calibration does not alter masks)"
+      },
+      "20": {
+        "n_draws": 500,
+        "vcdr_mae_avg": {
+          "mean": 0.09039,
+          "median": 0.08964,
+          "p95": 0.09621,
+          "p97_5": 0.09968,
+          "pct_draws_le_0_10": 97.4,
+          "success_ge_97_5pct": false
+        },
+        "vcdr_mae_exp1": {
+          "mean": 0.08988,
+          "p97_5": 0.09915,
+          "pct_draws_le_0_10": 97.8
+        },
+        "vcdr_mae_exp2": {
+          "mean": 0.09089,
+          "p97_5": 0.09986,
+          "pct_draws_le_0_10": 97.6
+        },
+        "glaucoma_vs_healthy_auc": {
+          "mean": 0.83869,
+          "median": 0.83666,
+          "p02_5": 0.81999,
+          "p97_5": 0.86709
+        },
+        "cup_dice_avg": 0.50728,
+        "cup_dice_note": "unchanged zero-shot baseline (scalar-only calibration does not alter masks)"
+      },
+      "50": {
+        "n_draws": 500,
+        "vcdr_mae_avg": {
+          "mean": 0.08927,
+          "median": 0.08928,
+          "p95": 0.09255,
+          "p97_5": 0.09347,
+          "pct_draws_le_0_10": 100.0,
+          "success_ge_97_5pct": true
+        },
+        "vcdr_mae_exp1": {
+          "mean": 0.08877,
+          "p97_5": 0.09301,
+          "pct_draws_le_0_10": 100.0
+        },
+        "vcdr_mae_exp2": {
+          "mean": 0.08976,
+          "p97_5": 0.09432,
+          "pct_draws_le_0_10": 100.0
+        },
+        "glaucoma_vs_healthy_auc": {
+          "mean": 0.8389,
+          "median": 0.83727,
+          "p02_5": 0.80336,
+          "p97_5": 0.88104
+        },
+        "cup_dice_avg": 0.50728,
+        "cup_dice_note": "unchanged zero-shot baseline (scalar-only calibration does not alter masks)"
+      }
+    },
+    "linear": {
+      "5": {
+        "n_draws": 500,
+        "vcdr_mae_avg": {
+          "mean": 0.08587,
+          "median": 0.0804,
+          "p95": 0.12,
+          "p97_5": 0.13389,
+          "pct_draws_le_0_10": 88.6,
+          "success_ge_97_5pct": false
+        },
+        "vcdr_mae_exp1": {
+          "mean": 0.08545,
+          "p97_5": 0.13476,
+          "pct_draws_le_0_10": 88.8
+        },
+        "vcdr_mae_exp2": {
+          "mean": 0.08629,
+          "p97_5": 0.13302,
+          "pct_draws_le_0_10": 87.8
+        },
+        "glaucoma_vs_healthy_auc": {
+          "mean": 0.82187,
+          "median": 0.83737,
+          "p02_5": 0.82741,
+          "p97_5": 0.85324
+        },
+        "cup_dice_avg": 0.50728,
+        "cup_dice_note": "unchanged zero-shot baseline (scalar-only calibration does not alter masks)"
+      },
+      "10": {
+        "n_draws": 500,
+        "vcdr_mae_avg": {
+          "mean": 0.08051,
+          "median": 0.07762,
+          "p95": 0.09707,
+          "p97_5": 0.10442,
+          "pct_draws_le_0_10": 96.2,
+          "success_ge_97_5pct": false
+        },
+        "vcdr_mae_exp1": {
+          "mean": 0.08014,
+          "p97_5": 0.10449,
+          "pct_draws_le_0_10": 96.0
+        },
+        "vcdr_mae_exp2": {
+          "mean": 0.08089,
+          "p97_5": 0.10443,
+          "pct_draws_le_0_10": 96.0
+        },
+        "glaucoma_vs_healthy_auc": {
+          "mean": 0.83713,
+          "median": 0.83671,
+          "p02_5": 0.8261,
+          "p97_5": 0.85819
+        },
+        "cup_dice_avg": 0.50728,
+        "cup_dice_note": "unchanged zero-shot baseline (scalar-only calibration does not alter masks)"
+      },
+      "20": {
+        "n_draws": 500,
+        "vcdr_mae_avg": {
+          "mean": 0.07783,
+          "median": 0.07624,
+          "p95": 0.08637,
+          "p97_5": 0.09257,
+          "pct_draws_le_0_10": 98.8,
+          "success_ge_97_5pct": true
+        },
+        "vcdr_mae_exp1": {
+          "mean": 0.0775,
+          "p97_5": 0.09273,
+          "pct_draws_le_0_10": 99.0
+        },
+        "vcdr_mae_exp2": {
+          "mean": 0.07816,
+          "p97_5": 0.09225,
+          "pct_draws_le_0_10": 98.8
+        },
+        "glaucoma_vs_healthy_auc": {
+          "mean": 0.83869,
+          "median": 0.83666,
+          "p02_5": 0.81999,
+          "p97_5": 0.86709
+        },
+        "cup_dice_avg": 0.50728,
+        "cup_dice_note": "unchanged zero-shot baseline (scalar-only calibration does not alter masks)"
+      },
+      "50": {
+        "n_draws": 500,
+        "vcdr_mae_avg": {
+          "mean": 0.07574,
+          "median": 0.0756,
+          "p95": 0.07919,
+          "p97_5": 0.08026,
+          "pct_draws_le_0_10": 100.0,
+          "success_ge_97_5pct": true
+        },
+        "vcdr_mae_exp1": {
+          "mean": 0.07552,
+          "p97_5": 0.08037,
+          "pct_draws_le_0_10": 100.0
+        },
+        "vcdr_mae_exp2": {
+          "mean": 0.07595,
+          "p97_5": 0.08021,
+          "pct_draws_le_0_10": 100.0
+        },
+        "glaucoma_vs_healthy_auc": {
+          "mean": 0.8389,
+          "median": 0.83727,
+          "p02_5": 0.80336,
+          "p97_5": 0.88104
+        },
+        "cup_dice_avg": 0.50728,
+        "cup_dice_note": "unchanged zero-shot baseline (scalar-only calibration does not alter masks)"
+      }
+    }
+  }
+}
