@@ -1,0 +1,43 @@
+# WP5 External Disc/Cup Segmenter & S0 Evaluation configuration (Master Plan §§5.1, 6, 9; D4, D11, D12, D20)
+# Fixed BEFORE any S0 evaluation on PAPILA. D4 strictly forbids PAPILA-informed tuning or retries at G3.
+config_version: "1.0.0"
+experiment_id: "S0"
+dataset_id: "chaksu"
+dataset_version: "chaksu-v2"
+mask_source: "STAPLE"
+expected_fg_value: 255
+split_hash_expected: "9DE9A739C27A8F8D589D4B982CE4E98A3258A9DB2F3EB0A8946918A601988127"
+architecture: "smp.Unet"
+encoder_name: "efficientnet-b0"
+encoder_weights: "imagenet"
+classes: 2  # [disc, cup]
+input_size: 512
+mask_threshold: 0.5
+train_crop_scale: [2.5, 3.5]
+train_crop_shift_frac: 0.10
+val_crop_scale: 3.0
+loss: "0.5*soft_dice(eps=1e-6)+0.5*bce"
+optimizer: "adamw"
+lr: 0.0003
+weight_decay: 0.0001
+batch_size: 8
+max_epochs: 100
+patience: 15
+seed: 42
+augmentations:
+  hflip_prob: 0.5
+  rotation_deg: [-15.0, 15.0]
+  brightness_factor: [0.7, 1.3]
+  contrast_factor: [0.7, 1.3]
+  gamma: [0.7, 1.5]
+  hue_shift_frac: [-0.04, 0.04]
+  saturation_factor: [0.8, 1.2]
+  gaussian_blur_prob: 0.5
+  gaussian_blur_sigma: [0.2, 1.2]
+g3_targets:
+  disc_dice_min: 0.90
+  cup_dice_min: 0.75
+  vcdr_mae_max: 0.10
+  valid_rate_min: 0.90
+localizer_checkpoint_sha256: "36A5C493D71904C812605C6CBA779D399FF442BCD8E9C8C1BFC3A482BE19B801"
+d4_strict_no_g3_retry: true

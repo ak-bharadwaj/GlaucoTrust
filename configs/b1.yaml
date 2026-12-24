@@ -1,0 +1,31 @@
+# WP4 Visual Baseline B1 Nested CV configuration (Master Plan §§5.1, 6, 9; D9, D10, D14)
+config_version: "1.0.0"
+experiment_id: "B1"
+model_name: "efficientnet_b0"
+pretrained: true
+class_order: ["healthy", "glaucoma", "suspect"]
+image_size: 384
+batch_size: 16
+optimizer: "adamw"
+weight_decay: 0.0001
+lr_scheduler: "none"
+precision: "fp32"
+amp_approved: false
+head_epochs: 5
+head_lr: 0.001
+full_max_epochs: 40
+full_patience: 8
+lr_grid: [0.0001, 0.00003]
+class_weight_formula: "N/(3*n_c)"
+training_seed: 42
+outer_seeds: [11, 22, 33]
+n_outer_folds: 5
+n_inner_folds: 4
+fold_hash_expected: "237D08829B6B93D0AE90507BEFF887CA668625B5B2FED17D6AAEA2758BE5FE95"
+localizer_checkpoint_sha256: "36A5C493D71904C812605C6CBA779D399FF442BCD8E9C8C1BFC3A482BE19B801"
+augmentations:
+  hflip_prob: 0.5
+  rotation_deg: [-10.0, 10.0]
+  brightness_jitter: 0.15
+  contrast_jitter: 0.15
+bootstrap_resamples: 2000
