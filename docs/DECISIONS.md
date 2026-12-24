@@ -330,3 +330,13 @@
   4. **Autonomous final-batch deviation approved:** execute `WP6`, `WP7`, `WP8`, and `WP9` sequentially as written without intermediate approval pauses, updating `paper/draft.md` with real results (including both `G1` v1 `FAIL` and `G3` `FAIL` and the Chákṣu switch, removing `REFUGE1` plan claims).
   5. **Hard stop conditions retained:** stop immediately if `G2` fails, any test or leakage check fails, fold or split hashes change, outer-test evaluation would need rerunning, CI stays red after one fix, or anything conflicts with the Master Plan or `DECISIONS.md`.
   6. **Private weights verified (`2026-12-24`):** Kaggle `get_kernel` confirmed `isPrivate = True` for `glaucotrust-wp3-localizer-g1-d21` (`wp3_d21_out/localizer_d21.safetensors`), `glaucotrust-wp5-segmenter-s0` (`wp5_out/segmenter.safetensors`), `glaucotrust-wp4-b1-s11` (`5/5` refits), `glaucotrust-wp4-b1-s22`, and `glaucotrust-wp4-b1-s33`. No data or weights committed to Git.
+
+### D24 — `G2` Approved (`B1` Nested CV Complete, `135/135` Runs)
+- **Status:** **`APPROVED`** (`2026-12-24`, per human pre-approval in `D23` item 3)
+- **Master Plan reference:** §6, §9 (`WP4`/`G2`), §11.
+- **Evidence:** `reports/WP4.md`, `reports/wp4/b1_outer_eval.json`, `reports/wp4/rerun_check_s11_o0.json`, and `reports/test_ledger.csv` (row 1, single authorized outer-test evaluation via `scripts/evaluate_outer.py`).
+  - Run IDs (all private Tesla T4, pinned commit `4ef1cf5382a9f467ca8b15f28d143cfaff038a20`, `fold_hash = 237D08829B6B93D0AE90507BEFF887CA668625B5B2FED17D6AAEA2758BE5FE95`): `glaucotrust-wp4-b1-s11` (`45/45`, `1.5377 h`), `glaucotrust-wp4-b1-s22` (`45/45`, `1.6456 h`), `glaucotrust-wp4-b1-s33` (`45/45`, `1.5962 h`).
+  - `B1` mean `macro_f1 = 0.502236` (`95%` patient-level bootstrap CI `[0.457421, 0.540779]`) > majority-class baseline (`0.270402`, class `0` healthy).
+  - `D10` reproducibility rerun (`s11_o0_refit` vs rerun, `lr=1e-4`, `14` epochs): `max_abs_logit_diff = 0.001336`, `mean_abs_logit_diff = 0.000522`.
+  - All `15/15` refit checkpoints verified private in Kaggle outputs (`5` per seed).
+- **Decision:** **`G2` is `APPROVED`.** Most-frequently-selected LR (`1e-4`, `13/15` folds) and overall median best inner epoch (`13`) are locked for the `WP9` all-PAPILA `B1` demo refit (never scored on training data).

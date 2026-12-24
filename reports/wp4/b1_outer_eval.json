@@ -1,0 +1,289 @@
+{
+  "model_id": "B1",
+  "seeds": [
+    11,
+    22,
+    33
+  ],
+  "n_eyes_per_seed": 488,
+  "rejected_no_pred_ids": [
+    "RET055OD",
+    "RET093OD",
+    "RET268OD"
+  ],
+  "majority_class_id": 0,
+  "majority_class_macro_f1": 0.270402,
+  "mean_across_seeds": {
+    "macro_f1": 0.502236,
+    "balanced_accuracy": 0.494237,
+    "suspect_recall": 0.210784,
+    "accuracy_all_eyes": 0.669399,
+    "aurc": 0.214628,
+    "brier": 0.532302,
+    "ece_10bin": 0.206793
+  },
+  "per_seed_metrics": {
+    "s11": {
+      "n_total": 488,
+      "n_predicted": 485,
+      "n_rejected_no_pred": 3,
+      "macro_f1": 0.516331,
+      "balanced_accuracy": 0.508793,
+      "suspect_recall": 0.235294,
+      "accuracy_all_eyes": 0.67623,
+      "accuracy_predicted_only_diagnostic": 0.680412,
+      "per_class": {
+        "healthy": {
+          "support": 333,
+          "precision": 0.798246,
+          "recall": 0.81982,
+          "specificity": 0.554839,
+          "f1": 0.808889
+        },
+        "glaucoma": {
+          "support": 87,
+          "precision": 0.539474,
+          "recall": 0.471264,
+          "specificity": 0.912718,
+          "f1": 0.503067
+        },
+        "suspect": {
+          "support": 68,
+          "precision": 0.238806,
+          "recall": 0.235294,
+          "specificity": 0.878571,
+          "f1": 0.237037
+        }
+      },
+      "confusion_matrix": {
+        "rows_true": [
+          "healthy",
+          "glaucoma",
+          "suspect"
+        ],
+        "cols_pred": [
+          "healthy",
+          "glaucoma",
+          "suspect",
+          "rejected_no_pred"
+        ],
+        "matrix": [
+          [
+            273,
+            26,
+            33,
+            1
+          ],
+          [
+            27,
+            41,
+            18,
+            1
+          ],
+          [
+            42,
+            9,
+            16,
+            1
+          ]
+        ]
+      },
+      "n_excluded_no_probs": 3,
+      "aurc": 0.209749,
+      "risk_coverage_tie_groups": 14,
+      "risk_coverage_tied_samples": 31,
+      "brier": 0.519462,
+      "ece_10bin": 0.191853,
+      "ovr_auc": {
+        "healthy": 0.73929,
+        "glaucoma": 0.782844,
+        "suspect": 0.632043,
+        "macro": 0.718059
+      }
+    },
+    "s22": {
+      "n_total": 488,
+      "n_predicted": 485,
+      "n_rejected_no_pred": 3,
+      "macro_f1": 0.478799,
+      "balanced_accuracy": 0.476448,
+      "suspect_recall": 0.161765,
+      "accuracy_all_eyes": 0.655738,
+      "accuracy_predicted_only_diagnostic": 0.659794,
+      "per_class": {
+        "healthy": {
+          "support": 333,
+          "precision": 0.791176,
+          "recall": 0.807808,
+          "specificity": 0.541935,
+          "f1": 0.799406
+        },
+        "glaucoma": {
+          "support": 87,
+          "precision": 0.470588,
+          "recall": 0.45977,
+          "specificity": 0.887781,
+          "f1": 0.465116
+        },
+        "suspect": {
+          "support": 68,
+          "precision": 0.183333,
+          "recall": 0.161765,
+          "specificity": 0.883333,
+          "f1": 0.171875
+        }
+      },
+      "confusion_matrix": {
+        "rows_true": [
+          "healthy",
+          "glaucoma",
+          "suspect"
+        ],
+        "cols_pred": [
+          "healthy",
+          "glaucoma",
+          "suspect",
+          "rejected_no_pred"
+        ],
+        "matrix": [
+          [
+            269,
+            30,
+            33,
+            1
+          ],
+          [
+            30,
+            40,
+            16,
+            1
+          ],
+          [
+            41,
+            15,
+            11,
+            1
+          ]
+        ]
+      },
+      "n_excluded_no_probs": 3,
+      "aurc": 0.216536,
+      "risk_coverage_tie_groups": 11,
+      "risk_coverage_tied_samples": 24,
+      "brier": 0.54081,
+      "ece_10bin": 0.209368,
+      "ovr_auc": {
+        "healthy": 0.734438,
+        "glaucoma": 0.787375,
+        "suspect": 0.568467,
+        "macro": 0.69676
+      }
+    },
+    "s33": {
+      "n_total": 488,
+      "n_predicted": 485,
+      "n_rejected_no_pred": 3,
+      "macro_f1": 0.511577,
+      "balanced_accuracy": 0.497471,
+      "suspect_recall": 0.235294,
+      "accuracy_all_eyes": 0.67623,
+      "accuracy_predicted_only_diagnostic": 0.680412,
+      "per_class": {
+        "healthy": {
+          "support": 333,
+          "precision": 0.77809,
+          "recall": 0.831832,
+          "specificity": 0.490323,
+          "f1": 0.804064
+        },
+        "glaucoma": {
+          "support": 87,
+          "precision": 0.578125,
+          "recall": 0.425287,
+          "specificity": 0.932668,
+          "f1": 0.490066
+        },
+        "suspect": {
+          "support": 68,
+          "precision": 0.246154,
+          "recall": 0.235294,
+          "specificity": 0.883333,
+          "f1": 0.240602
+        }
+      },
+      "confusion_matrix": {
+        "rows_true": [
+          "healthy",
+          "glaucoma",
+          "suspect"
+        ],
+        "cols_pred": [
+          "healthy",
+          "glaucoma",
+          "suspect",
+          "rejected_no_pred"
+        ],
+        "matrix": [
+          [
+            277,
+            18,
+            37,
+            1
+          ],
+          [
+            37,
+            37,
+            12,
+            1
+          ],
+          [
+            42,
+            9,
+            16,
+            1
+          ]
+        ]
+      },
+      "n_excluded_no_probs": 3,
+      "aurc": 0.217599,
+      "risk_coverage_tie_groups": 8,
+      "risk_coverage_tied_samples": 18,
+      "brier": 0.536634,
+      "ece_10bin": 0.219157,
+      "ovr_auc": {
+        "healthy": 0.707467,
+        "glaucoma": 0.780192,
+        "suspect": 0.606888,
+        "macro": 0.698182
+      }
+    }
+  },
+  "bootstrap_2000_patient_level": {
+    "macro_f1": {
+      "mean": 0.500492,
+      "ci95_low": 0.457421,
+      "ci95_high": 0.540779
+    },
+    "suspect_recall": {
+      "mean": 0.210842,
+      "ci95_low": 0.13964,
+      "ci95_high": 0.286328
+    },
+    "balanced_accuracy": {
+      "mean": 0.49403,
+      "ci95_low": 0.450987,
+      "ci95_high": 0.536464
+    },
+    "aurc": {
+      "mean": 0.215678,
+      "ci95_low": 0.164914,
+      "ci95_high": 0.272192
+    }
+  },
+  "g2_beats_majority_class": true,
+  "git_commit": "4ef1cf5382a9f467ca8b15f28d143cfaff038a20",
+  "config_hash": "5A9FEAED6210A230FAB0F1B45BF8B6090076B4A2CE729E66B45A096A69A4FAE5",
+  "split_hash": "237D08829B6B93D0AE90507BEFF887CA668625B5B2FED17D6AAEA2758BE5FE95",
+  "reason": "WP4 G2 single authorized outer-test evaluation (135/135 runs, seeds 11,22,33)",
+  "result_sha256": "AFD9BE6EF04CF8EF7DF006CCD6ED3ED3731B2B2F9207E8F6B710409A2743C133"
+}

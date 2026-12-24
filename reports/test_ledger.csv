@@ -1,0 +1,2 @@
+timestamp_utc,git_commit,model_id,config_hash,split_hash,seeds,n_eyes_per_seed,reason,output_json
+2026-12-24T13:41:49.331511+00:00,4ef1cf5382a9f467ca8b15f28d143cfaff038a20,B1,5A9FEAED6210A230FAB0F1B45BF8B6090076B4A2CE729E66B45A096A69A4FAE5,237D08829B6B93D0AE90507BEFF887CA668625B5B2FED17D6AAEA2758BE5FE95,"11,22,33",488,"WP4 G2 single authorized outer-test evaluation (135/135 runs, seeds 11,22,33)",reports\wp4\b1_outer_eval.json

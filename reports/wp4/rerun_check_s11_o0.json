@@ -1,0 +1,9 @@
+{
+  "timestamp_utc": "2026-12-24T11:00:41.225219+00:00",
+  "run_a_id": "s11_o0_refit",
+  "run_b_id": "s11_o0_refit_rerun",
+  "lr": 0.0001,
+  "epochs": 14,
+  "max_abs_logit_diff": 0.001336,
+  "mean_abs_logit_diff": 0.000522
+}
