@@ -126,8 +126,8 @@ def main(argv: list[str] | None = None) -> int:
     with args.manifest_csv.open("r", encoding="utf-8", newline="") as fh:
         manifest_rows = [r for r in csv.DictReader(fh) if r["dataset_id"] == "papila"]
     splits_data = json.loads(args.splits_json.read_text(encoding="utf-8"))
-    s11_outer_by_pat: dict[str, int] = {
-        pid: int(f) for pid, f in splits_data["seeds"]["11"]["outer_folds"].items()
+    s11_outer_by_img: dict[str, int] = {
+        iid: int(f) for iid, f in splits_data["outer_folds"]["s11"].items()
     }
 
     img_files = {
@@ -166,7 +166,7 @@ def main(argv: list[str] | None = None) -> int:
         iid = mr["image_id"]
         pid = mr["patient_id"]
         y = int(mr["label_raw"])
-        of = s11_outer_by_pat[pid]
+        of = s11_outer_by_img[iid]
         clean_imgs_meta.append((iid, pid, y, of, img_files[iid]))
 
     clean_pil_for_bounds = []

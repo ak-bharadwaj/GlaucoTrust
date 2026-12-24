@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0.0",
+  "bundle_model_path": "B1",
+  "source": "WP7 cross-fitted inner-OOF median across 15 (seed, outer_fold) runs",
+  "visual_only": {
+    "temperature": 3.32148,
+    "max_prob_threshold_80pct": 0.488059,
+    "target_coverage": 0.8
+  },
+  "fusion_exploratory_only": {
+    "temperature": 0.974726,
+    "max_prob_threshold_80pct": 0.455449
+  },
+  "g3_passed": false
+}

@@ -92,7 +92,7 @@ def main(argv: list[str] | None = None) -> int:
 
     for seed in args.seeds:
         sk = f"s{seed}"
-        seed_splits = splits_data["seeds"][str(seed)]
+        inner_by_outer = splits_data["inner_folds"][sk]
         b1_recs: list[dict[str, Any]] = []
         for of in range(5):
             oof_path = args.wp4_dir / "inner_oof" / f"{sk}_o{of}_inner_oof.json"
@@ -100,11 +100,9 @@ def main(argv: list[str] | None = None) -> int:
             oof_data = json.loads(oof_path.read_text(encoding="utf-8"))
             out_data = json.loads(out_path.read_text(encoding="utf-8"))
 
-            # Map patient_id -> inner_fold for this outer fold
-            of_key = str(of)
-            inner_map_pat = seed_splits["inner_folds"][of_key]
+            inner_map_img = inner_by_outer[str(of)]
             inner_fold_by_img = {
-                r["image_id"]: int(inner_map_pat[r["patient_id"]]) for r in oof_data["predictions"]
+                r["image_id"]: int(inner_map_img[r["image_id"]]) for r in oof_data["predictions"]
             }
             tr_rows = _attach_anatomy(oof_data["predictions"], anat_by_id, inner_fold_by_img)
             te_rows = _attach_anatomy(out_data["predictions"], anat_by_id)
