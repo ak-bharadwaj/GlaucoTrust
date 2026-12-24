@@ -44,7 +44,28 @@ from glaucotrust.preprocessing.geometry import (
     imagenet_normalize,
     largest_connected_component,
 )
-from scripts.run_extension_gpu import TAUS, differentiable_soft_vcdr
+
+# Inlined from run_extension_gpu.py so this script executes cleanly via
+# `python scripts/run_chaksu_holdout.py` without requiring repo root on sys.path.
+TAUS: tuple[float, ...] = tuple(round(0.05 + 0.01 * i, 2) for i in range(95))  # 0.05 .. 0.99
+
+
+def soft_vertical_span(prob_2d: Any, *, temp: float = 0.05, eps: float = 1e-6) -> Any:
+    """Differentiable approximation to vertical extent (height) of a [B, H, W] probability map."""
+    import torch
+
+    w = torch.softmax(prob_2d / temp, dim=-1)
+    row_occ = (w * prob_2d).sum(dim=-1)
+    return row_occ.sum(dim=-1).clamp_min(eps)
+
+
+def differentiable_soft_vcdr(disc_prob: Any, cup_prob: Any, *, temp: float = 0.05, eps: float = 1e-6) -> Any:
+    """Compute differentiable soft vCDR for [B, H, W] continuous sigmoid maps."""
+    cup_in_disc = cup_prob * disc_prob.detach()
+    d_h = soft_vertical_span(disc_prob, temp=temp, eps=eps)
+    c_h = soft_vertical_span(cup_in_disc, temp=temp, eps=eps)
+    return (c_h / d_h).clamp(0.0, 1.5)
+
 
 BOSCH_PAT_RE = re.compile(r"(P\d+)_Image[12]", re.IGNORECASE)
 
@@ -203,8 +224,24 @@ def main(argv: list[str] | None = None) -> int:
                     dc = np.fliplr(dc).copy()
                     cc = np.fliplr(cc).copy()
                 cim = cim.rotate(ang, resample=Image.Resampling.BILINEAR, fillcolor=(0, 0, 0))
-                dc = (np.asarray(Image.fromarray(dc * 255).rotate(ang, Image.Resampling.NEAREST, fillcolor=0)) > 0).astype(np.uint8)
-                cc = (np.asarray(Image.fromarray(cc * 255).rotate(ang, Image.Resampling.NEAREST, fillcolor=0)) > 0).astype(np.uint8)
+                dc = (
+                    np.asarray(
+                        Image.fromarray(dc * 255, mode="L").rotate(
+                            ang, resample=Image.Resampling.NEAREST, fillcolor=0
+                        ),
+                        dtype=np.uint8,
+                    )
+                    > 0
+                ).astype(np.uint8)
+                cc = (
+                    np.asarray(
+                        Image.fromarray(cc * 255, mode="L").rotate(
+                            ang, resample=Image.Resampling.NEAREST, fillcolor=0
+                        ),
+                        dtype=np.uint8,
+                    )
+                    > 0
+                ).astype(np.uint8)
                 cim = apply_photometric_transform(
                     cim,
                     brightness_factor=random.uniform(0.7, 1.3),
