@@ -60,6 +60,8 @@
 # ---------------------------------------------------------------------------
 /checkpoints/
 /models/
+/models_local/
+/bundle_local/
 /weights/
 /bundles/
 /outputs/

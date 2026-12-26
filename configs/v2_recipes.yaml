@@ -1,0 +1,59 @@
+# v2, post-hoc candidate recipe definitions (committed BEFORE training)
+version: "2.0.0-posthoc"
+label: "v2, post-hoc"
+selection_split: "inner_folds_only"
+screening_seed: 11
+eval_seeds: [11, 22, 33]
+fold_hash_expected: "237D08829B6B93D0AE90507BEFF887CA668625B5B2FED17D6AAEA2758BE5FE95"
+localizer_checkpoint_sha256: "36A5C493D71904C812605C6CBA779D399FF442BCD8E9C8C1BFC3A482BE19B801"
+max_gpu_hours_total: 10.0
+head_epochs: 5
+head_lr: 0.001
+full_max_epochs: 40
+full_patience: 8
+batch_size: 16
+weight_decay: 0.0001
+seed_train: 42
+recipes:
+  - id: R1_cosine
+    arch: efficientnet_b0
+    image_size: 384
+    aug: standard
+    lr: 0.0001
+    scheduler: cosine
+    tta: none
+  - id: R2_strong_aug_cos
+    arch: efficientnet_b0
+    image_size: 384
+    aug: strong
+    lr: 0.0001
+    scheduler: cosine
+    tta: none
+  - id: R3_size448_strong_cos
+    arch: efficientnet_b0
+    image_size: 448
+    aug: strong
+    lr: 0.0001
+    scheduler: cosine
+    tta: none
+  - id: R4_size448_flip_tta
+    arch: efficientnet_b0
+    image_size: 448
+    aug: strong
+    lr: 0.0001
+    scheduler: cosine
+    tta: hflip
+  - id: R5_convnext_tiny_448
+    arch: convnext_tiny
+    image_size: 448
+    aug: strong
+    lr: 0.00005
+    scheduler: cosine
+    tta: none
+  - id: R6_ens_effb0_convnext_tta
+    arch: ensemble_effb0_convnext
+    members: [R4_size448_flip_tta, R5_convnext_tiny_448]
+    image_size: 448
+    aug: strong
+    scheduler: cosine
+    tta: hflip
