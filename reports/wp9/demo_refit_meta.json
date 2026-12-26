@@ -1,0 +1,30 @@
+{
+  "timestamp_utc": "2026-12-24T16:05:55.158673+00:00",
+  "task": "wp9_all_papila_b1_demo_refit",
+  "bundle_model_path": "B1",
+  "n_train_eyes": 485,
+  "n_unlocalized_skipped": 3,
+  "class_counts": {
+    "0": 332,
+    "1": 86,
+    "2": 67
+  },
+  "class_weights": [
+    1.0,
+    1.0,
+    1.0
+  ],
+  "head_epochs": 5,
+  "full_lr": 0.0001,
+  "full_epochs": 13,
+  "review_bounds_p01_p99": {
+    "brightness_p01": 18.570807,
+    "brightness_p99": 79.06512699999999,
+    "contrast_p01": 7.252382,
+    "contrast_p99": 22.951165,
+    "laplacian_var_p01": 5.310744,
+    "laplacian_var_p99": 38.611040999999986
+  },
+  "checkpoint_sha256": "6D340156DA75EABE5DD612FA28134B0F0A7C1FA90E3986B59E960BBF3CC269CA",
+  "note": "Demo refit on all localized PAPILA eyes. Training-set scores are NEVER computed or reported (\u00a77)."
+}

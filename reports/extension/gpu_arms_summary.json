@@ -1,0 +1,209 @@
+{
+  "timestamp_utc": "2026-12-24T17:29:10.118113+00:00",
+  "protocol": "docs/EXTENSION.md (frozen at 88cf104)",
+  "disclosure": "POST-HOC, PAPILA-INFORMED. NO NOVEL-ALGORITHM CLAIM. G3 = FAIL UNCHANGED.",
+  "credits": [
+    "Bateson et al. (2020, 2021)",
+    "Kervadec et al. (2019)",
+    "Meng et al. (2023, 2024)"
+  ],
+  "localizer_checkpoint_sha256": "36A5C493D71904C812605C6CBA779D399FF442BCD8E9C8C1BFC3A482BE19B801",
+  "segmenter_checkpoint_sha256": "F649AC3027B2211CCA7C347E520D5EA14B86940D8FB20DD4DC8597F81E13C020",
+  "draws_sha256": "6E4AC4C46E9E1183CB41FDA5D2FB35F11A1B203EEA61331A806FD4A18D96E0D3",
+  "n_eyes_evaluated": 485,
+  "hyperparams": {
+    "steps": 40,
+    "lr": 0.0001,
+    "source_weight": 1.0,
+    "source_pool_n": 128,
+    "soft_vcdr_temp": 0.05,
+    "decoder_draws_requested": 500,
+    "mask_draws_requested": 20
+  },
+  "zero_shot_crop512": {
+    "mae_exp1": 0.18979,
+    "mae_exp2": 0.19245,
+    "mae_avg": 0.19112,
+    "cup_dice_avg": 0.5103,
+    "disc_dice_avg": 0.90486,
+    "valid_rate": 1.0,
+    "auc_gh": 0.83865
+  },
+  "elapsed_hours": 4.0089,
+  "arms": {
+    "cup_threshold": {
+      "5": {
+        "n_draws": 500,
+        "vcdr_mae_avg": {
+          "mean": 0.16502,
+          "median": 0.16481,
+          "p95": 0.16596,
+          "p97_5": 0.16634,
+          "pct_draws_le_0_10": 0.0,
+          "success_ge_97_5pct": false
+        },
+        "vcdr_mae_exp1": {
+          "mean": 0.16359,
+          "pct_draws_le_0_10": 0.0
+        },
+        "vcdr_mae_exp2": {
+          "mean": 0.16644,
+          "pct_draws_le_0_10": 0.0
+        },
+        "glaucoma_vs_healthy_auc": {
+          "mean": 0.8281,
+          "median": 0.82738,
+          "p02_5": 0.82039,
+          "p97_5": 0.84326
+        },
+        "cup_dice_avg": {
+          "mean": 0.54448,
+          "median": 0.54475,
+          "p02_5": 0.54113,
+          "p97_5": 0.54858
+        },
+        "disc_dice_avg_mean": 0.90482,
+        "valid_rate_mean": 1.0,
+        "median_selected_tau": 0.99
+      },
+      "10": {
+        "n_draws": 500,
+        "vcdr_mae_avg": {
+          "mean": 0.16478,
+          "median": 0.16471,
+          "p95": 0.16654,
+          "p97_5": 0.16691,
+          "pct_draws_le_0_10": 0.0,
+          "success_ge_97_5pct": false
+        },
+        "vcdr_mae_exp1": {
+          "mean": 0.16335,
+          "pct_draws_le_0_10": 0.0
+        },
+        "vcdr_mae_exp2": {
+          "mean": 0.16621,
+          "pct_draws_le_0_10": 0.0
+        },
+        "glaucoma_vs_healthy_auc": {
+          "mean": 0.82847,
+          "median": 0.82662,
+          "p02_5": 0.81606,
+          "p97_5": 0.84806
+        },
+        "cup_dice_avg": {
+          "mean": 0.54477,
+          "median": 0.54485,
+          "p02_5": 0.53913,
+          "p97_5": 0.55035
+        },
+        "disc_dice_avg_mean": 0.90484,
+        "valid_rate_mean": 1.0,
+        "median_selected_tau": 0.99
+      },
+      "20": {
+        "n_draws": 500,
+        "vcdr_mae_avg": {
+          "mean": 0.16462,
+          "median": 0.16479,
+          "p95": 0.16698,
+          "p97_5": 0.16757,
+          "pct_draws_le_0_10": 0.0,
+          "success_ge_97_5pct": false
+        },
+        "vcdr_mae_exp1": {
+          "mean": 0.16321,
+          "pct_draws_le_0_10": 0.0
+        },
+        "vcdr_mae_exp2": {
+          "mean": 0.16603,
+          "pct_draws_le_0_10": 0.0
+        },
+        "glaucoma_vs_healthy_auc": {
+          "mean": 0.82852,
+          "median": 0.82621,
+          "p02_5": 0.80931,
+          "p97_5": 0.85645
+        },
+        "cup_dice_avg": {
+          "mean": 0.54519,
+          "median": 0.545,
+          "p02_5": 0.53836,
+          "p97_5": 0.55276
+        },
+        "disc_dice_avg_mean": 0.90478,
+        "valid_rate_mean": 1.0,
+        "median_selected_tau": 0.99
+      },
+      "50": {
+        "n_draws": 500,
+        "vcdr_mae_avg": {
+          "mean": 0.1647,
+          "median": 0.16462,
+          "p95": 0.16904,
+          "p97_5": 0.16999,
+          "pct_draws_le_0_10": 0.0,
+          "success_ge_97_5pct": false
+        },
+        "vcdr_mae_exp1": {
+          "mean": 0.16333,
+          "pct_draws_le_0_10": 0.0
+        },
+        "vcdr_mae_exp2": {
+          "mean": 0.16608,
+          "pct_draws_le_0_10": 0.0
+        },
+        "glaucoma_vs_healthy_auc": {
+          "mean": 0.82848,
+          "median": 0.82749,
+          "p02_5": 0.7912,
+          "p97_5": 0.8727
+        },
+        "cup_dice_avg": {
+          "mean": 0.54502,
+          "median": 0.54544,
+          "p02_5": 0.53203,
+          "p97_5": 0.55781
+        },
+        "disc_dice_avg_mean": 0.90454,
+        "valid_rate_mean": 1.0,
+        "median_selected_tau": 0.99
+      }
+    },
+    "number_only_decoder": {
+      "5": {
+        "n_draws": 373,
+        "vcdr_mae_avg": {
+          "mean": 0.11429,
+          "median": 0.11302,
+          "p95": 0.138,
+          "p97_5": 0.14446,
+          "pct_draws_le_0_10": 15.28,
+          "success_ge_97_5pct": false
+        },
+        "vcdr_mae_exp1": {
+          "mean": 0.11273,
+          "pct_draws_le_0_10": 18.23
+        },
+        "vcdr_mae_exp2": {
+          "mean": 0.11585,
+          "pct_draws_le_0_10": 13.4
+        },
+        "glaucoma_vs_healthy_auc": {
+          "mean": 0.80328,
+          "median": 0.80401,
+          "p02_5": 0.76656,
+          "p97_5": 0.82877
+        },
+        "cup_dice_avg": {
+          "mean": 0.54487,
+          "median": 0.54334,
+          "p02_5": 0.52145,
+          "p97_5": 0.57496
+        },
+        "disc_dice_avg_mean": 0.88026,
+        "valid_rate_mean": 0.99987
+      }
+    },
+    "mask_finetune_upper_bound": {}
+  }
+}

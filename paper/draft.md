@@ -1,175 +1,152 @@
-# GlaucoTrust: Draft Manuscript (Pre-Experimental Protocol)
+# GlaucoTrust: Controlled Evaluation of Test-Time-Augmentation vCDR Variability and Cross-Site Calibration for Three-Class Glaucoma Assessment
 
-> **Status note:** This is a pre-experimental manuscript draft covering **Introduction**, **Related Work**, and **Methods** only. No experimental results are reported, no efficacy claims are made, and no models have been trained yet. It describes a research prototype and evaluation protocol, not a clinical diagnostic device.
-
----
-
-## 1. Introduction
-
-Glaucoma is a leading cause of irreversible blindness worldwide. In a systematic review and meta-analysis of 50 population-based studies among adults aged 40–80 years, Tham et al. (2014) estimated global glaucoma prevalence at 3.54% (95% credible interval, 2.09%–5.82%) and projected the number of affected individuals to rise from 64.3 million in 2013 to 76.0 million in 2020 and 111.8 million in 2040, disproportionately affecting Asia and Africa [1]. Retinal colour fundus photography is a widely used imaging modality for inspecting the optic nerve head (ONH), where ophthalmologists assess structural characteristics including the optic disc, the optic cup, and their relative vertical extent (the vertical cup-to-disc ratio, vCDR).
-
-Automated image-based glaucoma assessment typically faces two intertwined limitations when deployed as a standalone classifier. Single black-box convolutional neural networks output class probabilities without explicit anatomical measurements, making disagreements or borderline cases difficult to inspect. Conversely, anatomy-based pipelines depend heavily on optic disc and optic cup segmentation masks, which exhibit substantial inter-observer variability and can degrade under camera or site shift. When a segmentation mask is inaccurate or invalid, reporting only a single point estimate of vCDR discards information about geometric stability and can silently propagate unreliable anatomy into downstream decisions.
-
-GlaucoTrust is designed as a reproducible research prototype for three-class fundus photograph classification—**healthy**, **glaucoma**, and **glaucoma suspect**—combined with optic disc and cup visualization, test-time-augmentation (TTA) variability summaries, selective referral of uncertain or low-quality inputs, and visual-encoder attribution. The central **research question** is defined in the project Master Plan:
-
-> *Do test-time-augmentation (TTA) spread features of the vertical cup-to-disc ratio (vCDR) improve three-class classification or selective risk beyond a single vCDR value and a shuffled-uncertainty control?*
-
-Several methodological constraints frame this study. **All experimental outcomes are treated as open questions:** a neutral or negative answer to the research question is explicitly acceptable under the project's pre-specified gate criteria, especially given the small suspect class in the classification dataset (68 eyes, yielding wide uncertainty intervals around suspect recall near 0.5). Because the target classification dataset (PAPILA) originates from a single clinical site and a single camera model, no claims of cross-site generalization or clinical utility are supported by this protocol. Furthermore, **all segmentation training is strictly separated from PAPILA** so that zero-shot anatomical evaluation on PAPILA is not confounded by in-domain training or tuning.
+**Akshith Bharadwaj** *(Research Prototype Manuscript — IEEE Format Draft; Not a Clinical Diagnostic Device)*
 
 ---
 
-## 2. Related Work
+## Abstract
 
-### 2.1 Optic Disc/Cup Segmentation and Glaucoma Datasets
-
-Encoder–decoder architectures based on U-Net [12] remain a standard foundation for biomedical optic disc and cup segmentation, while compound-scaled backbones such as EfficientNet [13] provide compact, pretrained feature extractors for both segmentation encoders and fundus classification.
-
-Public benchmark datasets used in glaucoma research differ substantially in clinical labels, camera hardware, and annotation availability:
-
-- **PAPILA** (Kovalyk et al., 2022 [2]; author correction, 2024 [3]; Figshare v2 archive [4]) provides 488 paired colour fundus photographs from both eyes of 244 patients acquired with a single non-mydriatic camera (Topcon TRC-NW400), accompanied by three-class clinical diagnoses (333 healthy, 87 glaucoma, 68 suspect) and optic disc and cup contour annotations from two experts. The 2024 author correction updates funding acknowledgements only and does not alter images, labels, or contours [3].
-- **REFUGE1** (Orlando et al., 2020 [5]; official challenge FAQ [6]) comprises 1,200 fundus photographs from Zeiss Visucam 500 (400 annotated training images with majority-vote disc/cup masks from seven experts) and Canon CR-2 (800 test images split into 400 offline and 400 online subsets).
-- **REFUGE2** (Fang et al., 2022 [7]) extends REFUGE with additional camera domains including Topcon TRC-NW400; it is **excluded** from this study (Section 3.1) to avoid inferring dataset permissions from a preprint and to preserve cross-camera separation from PAPILA.
-- **G1020** (Bajwa et al., 2020 [8]) describes 1,020 fundus photographs from 432 patients with disc/cup annotations; it is **excluded** from this study because no explicit dataset licence could be verified and its official host URLs were unreachable during auditing (Section 3.1).
-- **Chákṣu** (Kumar et al., 2023 [10]) and **RIGA** (Almazroa et al., 2018 [11]) provide multi-annotator optic disc and cup masks and serve as the training and evaluation datasets in the closest prior work described below.
-
-### 2.2 Propagating Segmentation Uncertainty into Glaucoma Classification
-
-The closest prior work to GlaucoTrust is **Wundram et al. (2024)**, *"Leveraging Probabilistic Segmentation Models for Improved Glaucoma Diagnosis: A Clinical Pipeline Approach,"* published in *Proceedings of Machine Learning Research* (MIDL 2024, vol. 250, pp. 1725–1740) [9]. Wundram et al. already propagate optic disc and cup segmentation uncertainty into downstream glaucoma classification. Their five-stage pipeline uses a deterministic 7-level U-Net to crop a 320 × 320 region of interest around the optic nerve head, compares four uncertainty-aware segmentation approaches—Probabilistic U-Net [14], PHiSeg [15], Monte Carlo (MC) Dropout [16], and two U-Net ensembles (10 random seeds and 11 annotator-specific experts)—against a deterministic U-Net baseline, extracts a 360° Rim Thickness Curve (RTC; 720 angles aggregated into 72 bins) and a CDR baseline, fits binary logistic regression predicting *glaucoma suspect* versus *not glaucoma suspect*, and approximates marginalization over segmentation samples via Monte Carlo averaging.
-
-In their Table 1 (trained on combined Chákṣu [10] and RIGA [11] and evaluated on the Chákṣu test split), Wundram et al. reported that probabilistic segmentation raised RTC AUROC from 0.857 (deterministic U-Net) up to 0.899 (10-seed ensemble), with PHiSeg showing the highest Pearson correlation to the mean expert prediction (0.653). Crucially for the design of GlaucoTrust, **that gain did not hold for CDR alone in their Table 1**: deterministic U-Net achieved 0.888 CDR AUROC, matching or exceeding Probabilistic U-Net (0.869), PHiSeg (0.882), MC Dropout (0.887), and the 10-seed ensemble (0.886), while the 11-expert ensemble reached 0.890. As noted in the GlaucoTrust Master Plan and prior-art review, this published pattern makes a neutral or negative outcome for vCDR-only spread features scientifically plausible.
-
-Reviewing Wundram et al. (2024) and its publicly available code also identified several methodological points that inform GlaucoTrust's protocol:
-1. Their segmentation models were trained on Chákṣu (the same target dataset used for downstream classification evaluation) using multi-annotator masks, whereas GlaucoTrust enforces strict external-only training for both the localiser and segmenter.
-2. Their task is binary (*suspect* vs *not suspect*) without a standalone confidence-interval/bootstrap analysis, calibration study, selective-referral curve, corruption robustness suite, or shuffled-uncertainty negative control.
-3. Inspection of their public repository revealed minor paper-versus-code discrepancies (e.g., coarse Youden threshold grid versus text mentioning 0.5; code reading vertical CDR where text mentions area CDR; silent exception fallback on invalid contours; and a per-image Dice aggregation bug in `dice_evaluation.py`). No code was copied from that repository, which lists no licence file.
-
-### 2.3 Calibration, Selective Prediction, and Visual Attribution
-
-Standard modern neural networks are often miscalibrated; Guo et al. (2017) [17] analyze expected calibration error (ECE) and demonstrate scalar post-hoc temperature scaling fitted on validation negative log-likelihood (NLL). Selective classification formalizes the accuracy–coverage trade-off via risk–coverage curves and the area under the risk–coverage curve (AURC), allowing high-risk inputs to abstain or be referred for expert review [18]. For convolutional classifiers, Grad-CAM [19] generates coarse spatial attribution maps from class-logit gradients with respect to a late convolutional layer. GlaucoTrust combines these standard techniques with a controlled late-fusion design rather than proposing new calibration, attribution, or uncertainty algorithms.
-
-### 2.4 Summary of Scope Differences vs Wundram et al. (2024)
-
-| Dimension | Wundram et al. (MIDL 2024) [9] | GlaucoTrust Protocol |
-|---|---|---|
-| Classification task | Binary (*suspect* vs *not suspect*) | Three-class (*healthy*, *glaucoma*, *suspect*) |
-| Target-domain separation | Chákṣu trains segmenter & tests classifier | External-only localiser/segmenter training; PAPILA never trains or tunes either model |
-| Uncertainty mechanism | Model-level probabilistic / MC Dropout / ensembles (N = 10, 11, or 100) | Input-perturbation TTA (K = 16) on one deterministic U-Net |
-| Anatomy representation | 72-bin Rim Thickness Curve + CDR baseline | vCDR only (`mean`, `std`, `q05`, `q95`, `valid_rate`; `null` if `< 0.80`) |
-| Integration | Monte Carlo marginalization over anatomy classifier | Feature-level late fusion (visual logits + vCDR stats) with visual-only fallback |
-| Experimental controls | Deterministic U-Net, expert masks, standalone ResNet50 | `B0` (vCDR), `B1` (visual), `M1` (+vCDR), `M2` (+spread), `C1` (20-perm patient-level shuffle), `R1` (referral), `R2` (corruptions) |
-| Statistical protocol | Single split; no CIs or calibration reported | 5 × 4 nested patient-grouped CV across 3 seeds; 2,000 patient-level bootstrap resamples; temperature scaling & ECE |
+*We evaluate whether test-time-augmentation (TTA) variability of the vertical cup-to-disc ratio (vCDR) improves three-class retinal fundus classification (healthy, glaucoma, glaucoma suspect) or selective referral over a point vCDR estimate and a patient-level shuffled control, under strict separation between external segmentation training (Chákṣu v2, CC BY 4.0) and target evaluation (PAPILA v2, 244 patients / 488 eyes). In a pre-registered nested cross-validation pipeline (5 outer folds × 4 inner folds × 3 split seeds; 135 classifier runs), a single-shot Chákṣu-trained disc localiser initially failed gate G1 (full-disc-in-crop mean 0.91701 vs 0.95 target) and passed after one disclosed PAPILA-informed augmentation retry (0.99385; 3 localisation failures). However, the Chákṣu-trained disc/cup segmenter failed zero-shot gate G3 on PAPILA v2 (disc Dice 0.89932, cup Dice 0.50728, vCDR MAE 0.19105, valid rate 0.99385; no retry performed per protocol D4), exhibiting a systematic +0.1820/+0.1854 upward vCDR shift while retaining r = 0.7755/0.7745 correlation. The visual baseline B1 passed gate G2 (macro-F1 0.502236, 95% CI [0.457421, 0.540779] vs majority class 0.270402), and temperature scaling reduced 10-bin ECE from 0.191853 to 0.054993 on seed 11. In exploratory fusion experiments, TTA vCDR spread (mean std 0.009302) showed no correlation with vCDR error (Spearman ρ = −0.0269/−0.0381) or inter-expert disagreement (ρ = −0.0003), and M2 (macro-F1 0.524972) failed to improve over M1 (0.528238; paired Δ = −0.003163, 95% CI [−0.014869, +0.007535]) or beat the shuffled control C1 (p95 = 0.525239); calibrated max probability outperformed vCDR std for selective referral (AURC 0.262967 vs 0.365136). In a disclosed post-hoc extension, leave-one-camera-out hold-outs within Chákṣu (same grading panel) achieved near-zero zero-shot bias (−0.00231 Bosch; −0.00287 Forus) and cup Dice 0.90067–0.91838, isolating grading-convention shift rather than camera hardware alone as the dominant failure driver; on PAPILA v2, simple linear scalar calibration reached vCDR MAE ≤ 0.10 in 98.8% of 500 draws at K = 20 patients (mean MAE 0.07783), outperforming cup-threshold tuning (0.0%) and short number-only decoder tuning at K = 5 (15.28%, AUC drop).*
 
 ---
 
-## 3. Methods
+## I. Introduction
 
-All design choices, hyperparameters, thresholds, and evaluation rules below are pre-specified in the project Master Plan (`docs/GlaucoTrust Master Plan.md`) and recorded human decisions (`docs/DECISIONS.md`). Thresholds represent chosen targets, not measured outcomes.
+Glaucoma is a leading cause of irreversible blindness worldwide, projected to affect 111.8 million people aged 40–80 by 2040 [1]. Color fundus photography remains a widely accessible modality for inspecting the optic nerve head (ONH), where ophthalmologists assess the optic disc, optic cup, and vertical cup-to-disc ratio (vCDR). Automated black-box classifiers output probabilities without anatomical measurements, while anatomy-dependent pipelines degrade when optic disc or cup segmentation shifts across cameras, sites, or human grading conventions.
 
-### 3.1 Datasets, Governance, and Exclusions
+GlaucoTrust evaluates a reproducible three-class research prototype (**healthy**, **glaucoma**, **glaucoma suspect**) built around a single pre-registered question:
 
-- **Classification and zero-shot segmentation evaluation — PAPILA v2 [2–4]:** 488 fundus photographs (244 patients, paired OD/OS eyes) with canonical raw diagnosis codes `0` (*healthy*, 333 eyes), `1` (*glaucoma*, 87 eyes), and `2` (*suspect*, 68 eyes). The raw code column `label_raw` is preserved alongside `label_mapped` with canonical `class_order = ["healthy", "glaucoma", "suspect"]` everywhere in manifests, models, configuration, and API schemas (*"Normal"* is UI display text only). No clinical tabular fields (e.g., intraocular pressure, pachymetry, axial length, or visual field mean deviation) are used as model inputs. Two experts' optic disc and cup contour files (`exp1`, `exp2`) are used strictly for zero-shot evaluation of the localiser and segmenter, never for training or tuning (`D4`).
-  - *Archive provenance and caveats:* The downloaded Figshare v2 archive (`PAPILA.zip`, DOI `10.6084/m9.figshare.14798004.v2`, 590,857,635 bytes, MD5 `7d73fc5157d44b221a62ed5a4baf3779`, SHA-256 `15B053DFF496BC8E53EB8A8D0707EF73BA3D56C988EEA92B65832C9C82852A7D`) was verified by the project owner as **permitted for academic use under GPL 3.0**. Three archival discrepancies are documented transparently: (i) the Figshare REST API returns `null` licence fields [4] whereas institutional records list `GPL 3.0+`; (ii) no `LICENSE` file is bundled inside `PAPILA.zip` and its internal `README.md` reads `# PAPILAv1.1`; and (iii) `ExpertsSegmentations/Contours/` contains 11 extra `" 2.txt"` duplicate files that differ from their originals solely by `LF` versus `CRLF` line endings (zero coordinate differences). Per approved decision `D16`, all code reads the original canonical contour files and ignores the `" 2.txt"` copies without deleting or renaming any raw file.
-- **External localiser and segmenter training — REFUGE1 only [5, 6] (pending acquisition):** The official REFUGE1 FAQ explicitly permits research publication with appropriate citation under truthful, non-anonymous registration [6]. Training uses the 400 annotated training images (majority-vote disc/cup BMP masks encoded as `0` = cup, `128` = disc ring, `255` = background), distinguished strictly from the 800 test images (400 offline, 400 online). **As of this draft, REFUGE1 registration and download remain pending and must be completed before any WP3 work (`D1`, `D2`, `D17`).**
-- **Excluded datasets:** **REFUGE2** [7] is excluded (`D2`) to avoid inferring permissions from a preprint and to prevent camera-model overlap (Topcon TRC-NW400) with PAPILA. **G1020** [8] is unavailable because its official DFKI URLs returned HTTP `404`/`403` and no explicit dataset licence could be verified; third-party mirrors are prohibited. Per the Master Plan §4 fallback rule, external segmentation training proceeds with **REFUGE1 only**.
+> *Do test-time-augmentation (TTA) spread features of vCDR improve three-class classification or selective risk beyond a single vCDR value and a shuffled-uncertainty control?*
 
-### 3.2 Data Manifest, Mask Rasterization, and Automated Duplicate Screening
+All experiments preserve negative outcomes, strict patient grouping, and complete separation between external segmentation training (**Chákṣu v2**) and classification evaluation (**PAPILA v2**). Because PAPILA originates from a single clinical site and camera model (Topcon TRC-NW400) with only 68 suspect eyes, **no clinical utility or generalisation claim is supported**. We also make **no novel-algorithm claim**.
 
-Each eligible eye occupies one row in a 19-column manifest (`image_id`, `dataset_id`, `dataset_version`, `patient_id`, `eye`, `label_raw`, `label_mapped`, `image_path`, `sha256`, `phash`, `disc_mask_exp1`, `cup_mask_exp1`, `disc_mask_exp2`, `cup_mask_exp2`, `role`, `outer_fold_s11`, `outer_fold_s22`, `outer_fold_s33`, `exclude_reason`), validated against Pydantic v2 schema constraints that reject excluded dataset identifiers (`g1020`, `refuge2`). SHA-256 checksums are computed in WP0 (`scripts/audit.py`), and 64-bit perceptual hashes (`pHash`) are computed in WP2 (`scripts/make_splits.py`, `D8`).
+---
 
-Both experts' PAPILA contours are rasterized (column 0 = x, column 1 = y, matching the dataset's `HelpCode/utils.py`) to binary `0`/`255` PNG masks (1,952 masks total, originals only per `D16`). Pre-specified annotation edge-case rules (`D11`) govern all missing, empty, or invalid masks: corrupt or out-of-bounds files trigger a hard failure during manifest construction; missing or empty external disc masks are logged and excluded from training/validation; empty external cup masks with valid discs are retained for localiser training only and flagged for review before segmenter training; missing/degenerate PAPILA evaluation contours never drop an eye from classification cross-validation and are excluded only from the affected expert's segmentation metric with explicit counts.
+## II. Related Work
 
-Under Master Plan §4, all image pairs with 64-bit `pHash` Hamming distance ≤ 6 are designated for human visual review. In PAPILA v2, exact SHA-256 produced zero duplicate files, whereas `pHash` ≤ 6 flagged 308 cross-patient pairs (0 same-patient; distance distribution: 10 at distance 2, 57 at distance 4, 241 at distance 6) driven by shared circular aperture borders of the Topcon TRC-NW400 camera. **Deviation (`D19`): Duplicate screening of those 308 pairs was performed automatically, NOT by human visual review.** With explicit human approval, `scripts/screen_duplicates.py` applies an automated fundus vessel-feature screen designed to ignore the black border:
-1. Downscale each RGB image to 1,024 px width and construct a fundus interior mask (max-channel > 15, morphological open/close, largest connected component, hole filling, eroded inward by 4.5% of the shorter dimension).
-2. Stretch green-channel intensities inside the eroded mask using the 1st–99th percentiles (filling exterior pixels with the interior median to suppress border spikes), then apply CLAHE (`clipLimit = 3.0`, `tileGridSize = (8, 8)`).
-3. Detect SIFT keypoints [20] (`nfeatures = 3000`, `contrastThreshold = 0.01`) strictly inside the eroded mask, match via L2 brute-force search with Lowe's ratio test (0.75, keeping unique best `trainIdx` matches), and verify geometric consistency using RANSAC [21] partial affine similarity estimation (`estimateAffinePartial2D`, reprojection threshold 5.0 px, max iterations 2,000, confidence 0.995).
-4. **Control-only calibration before inspecting any candidate pair:** Validate on 150 positive controls (25 distinct-patient images × 6 synthetic transforms: +15° rotation, +90° rotation, ±4% shift, 15% inward crop, brightness/gamma shift, and combined rotate+shift+crop+gamma+JPEG q=70) against 200 independent random cross-patient negative controls (100 same-laterality, 100 any-laterality, excluding all 308 candidates). A separation gap of at least 10 inliers (`min_pos - max_neg ≥ 10`) is required before fixing `threshold = max_neg + max(3, floor(0.25 × gap))`; a safety flag also triggers if either image yields fewer than 50 keypoints.
+### A. Optic Disc/Cup Segmentation and Datasets
+U-Net [2] and EfficientNet-B0 [3] remain widely used baselines for ONH segmentation and fundus classification. Public benchmarks differ in licence clarity, camera hardware, and annotation design. **PAPILA v2** [4], [5] provides 488 paired OD/OS photographs from 244 patients (333 healthy, 87 glaucoma, 68 suspect) with two experts' contour annotations. **Chákṣu v2** [6] (`CC BY 4.0`, DOI `10.6084/m9.figshare.20123135.v2`) provides 1,345 multi-camera images (`Bosch` 145, `Forus` 126, `Remidio` 1,074) with five experts' masks and precomputed `STAPLE` consensus masks. Earlier project plans considered `REFUGE1` [7], `REFUGE2` [8], and `G1020` [9]; `REFUGE1` was superseded by `Chákṣu v2` (`D20`) because `REFUGE1` publication requires email approval, `REFUGE2` was excluded to avoid camera overlap with PAPILA, and `G1020` lacked a verifiable licence. In our post-hoc extension, `Drishti-GS` was unreachable at its official host (`cvit.iiit.ac.in`, DNS failure on two attempts, 2026-12-24), and `RIM-ONE DL` [10] was excluded because its official README forbids adding external databases to train or tune.
 
-*Stated limitations of the automated screen:* It is **not human review**. It cannot detect different photographs of the same person's contralateral eye (`OD` vs `OS`), intentionally omits horizontal-flip matching (to avoid false positives between mirror-symmetric left/right arcades across different patients), and relies on synthetic transforms that do not fully reflect real multi-visit focus loss, media opacity, gaze shifts, or > 15% cropping. No images were excluded or merged automatically; **human review remains mandatory and `PENDING` for any pair flagged by this screen**.
+### B. Segmentation Uncertainty in Glaucoma Diagnosis
+The closest prior study is **Wundram et al. (MIDL 2024)** [11], which compares deterministic U-Net, Probabilistic U-Net [12], PHiSeg [13], MC Dropout [14], and ensembles (10 seeds, 11 experts) to propagate segmentation uncertainty into binary (*suspect* vs *not suspect*) glaucoma classification on Chákṣu. In their Table 1, probabilistic segmentation improved 72-bin Rim Thickness Curve AUROC (0.857 → 0.899), **but not CDR-only AUROC** (deterministic U-Net 0.888 vs Probabilistic U-Net 0.869, PHiSeg 0.882, MC Dropout 0.887, 10-seed ensemble 0.886). Unlike Wundram et al., GlaucoTrust enforces strict external-only segmenter training, three-class evaluation, nested patient-grouped CV across 3 seeds, 2,000 patient-level bootstrap resamples, temperature scaling [15], selective referral (AURC [16]), Grad-CAM [17], and a paired-eye shuffled-uncertainty control (`C1`).
 
-### 3.3 Cross-Validation Split Protocol and `scikit-learn` Constraint
+### C. Scalar Weak Supervision and Constrained Adaptation
+For the post-hoc extension (Section V), differentiable scalar-constraint penalties were introduced by **Kervadec et al. (2019)** [18] and extended to constrained / source-relaxed domain adaptation without target masks by **Bateson et al. (2020, 2021)** [19], [20]. Differentiable vCDR estimation layers using scalar vCDR as weak supervision for OD/OC segmentation were introduced by **Meng et al. (2023, 2024)** [21], [22]. We credit these methods explicitly and claim no algorithmic novelty.
 
-Classification experiments use **5 outer folds** partitioned by `StratifiedGroupKFold` grouped by `patient_id` across three fixed split seeds (`11`, `22`, `33`), with **4 grouped inner folds** nested inside each outer-training set. Both eyes of a patient always occupy the same fold in every split and seed.
+---
 
-During WP2, `scikit-learn 1.6.1` was identified as affected by the `StratifiedGroupKFold(shuffle=True)` stratification bug fixed in `scikit-learn 1.8.0` (PR #32540 [22, 23]). An explicit version guard in `scripts/make_splits.py` refuses to execute below `1.8.0`. Per `D18`, `pyproject.toml` requires `scikit-learn>=1.8.0,<2` and `requirements-lock.txt` pins `scikit-learn==1.9.1` (because `1.10.0` was blocked on the local Windows host by Application Control policy; no policy was bypassed). The fold split assignment is locked once without seed tuning via deterministic SHA-256 hash (`fold_hash`), and outer-test fold scoring is restricted exclusively to `scripts/evaluate_outer.py` (assigned to WP4), which appends timestamp, commit, config hash, and reason to an append-only `reports/test_ledger.csv`.
+## III. Methodology
 
-### 3.4 Models and Training Configuration
+### A. Data Governance, Splits, and Duplicate Screen
+- **PAPILA v2** (`PAPILA.zip`, SHA-256 `15B053DF...2A7D`, academic use under GPL 3.0 confirmed by project owner): canonical `class_order = ["healthy", "glaucoma", "suspect"]` (`0, 1, 2`). Raw contour duplicates (`11` `" 2.txt"` LF/CRLF copies) were ignored without altering raw files (`D16`).
+- **Automated duplicate screening (`D19` deviation — NOT human review):** Exact SHA-256 found 0 duplicates; 64-bit `pHash` (`Hamming ≤ 6`) returned 308 cross-patient pairs driven by circular camera borders. An approved automated SIFT/RANSAC green-channel vessel screen (locked on 150 positive vs 200 negative controls, threshold `7` inliers) flagged `0/308` pairs (`max = 4`).
+- **Splits (`D18`):** 5 outer folds × 4 inner folds (`StratifiedGroupKFold` grouped by `patient_id`, seeds `11, 22, 33`) generated with `scikit-learn 1.9.1` (avoiding PR #32540 in `1.6.1`), locked at `fold_hash = 237D08829B6B93D0AE90507BEFF887CA668625B5B2FED17D6AAEA2758BE5FE95`.
+- **Chákṣu v2 Option A split (`D20`):** Pooled 1,345 `STAPLE` image/mask pairs stratified 85/15 by camera (`seed = 42`, known `Bosch` `P<n>` pairs grouped; 1,285 rows lack patient IDs and are split image-level), locked at `split_hash = 9DE9A739C27A8F8D589D4B982CE4E98A3258A9DB2F3EB0A8946918A601988127`. **Zero PAPILA paths enter localiser or segmenter training (`D4`).**
 
-Training and serving share one preprocessing package and exchange only a versioned model bundle. Normalisation uses ImageNet channel means and standard deviations; training seed is fixed at `42` across split seeds.
+### B. Models, TTA, Fusion, Calibration, and Evaluation Rules
+- **Localiser (WP3) & Segmenter (WP5):** `smp.Unet` (`efficientnet-b0`, `imagenet`), `512×512`, `0.5·soft_Dice + 0.5·BCE`, AdamW (`lr = 3e-4`, `wd = 1e-4`), batch 8, max 100 epochs, patience 15. Localiser crops use `3×` max disc bounding-box side (failure if no disc component `≥ 0.1%`).
+- **Classifier `B1` (WP4):** `timm` `efficientnet_b0`, `384×384` localiser crops, FP32, balanced cross-entropy `N/(3n_c)`, 5 head-only epochs (`1e-3`) + up to 40 unfrozen epochs (patience 8, `lr ∈ {1e-4, 3e-5}`), `135` total runs (`5×3×(2×4+1)`).
+- **TTA (WP6):** `K = 16` (`hflip × {-10,-5,5,10}° × gamma {0.9,1.1}`), bilinear inverse warping of continuous probability maps, threshold `0.5`, LCC, validity (`outside ≤ 0.05`, no crop-border touch), inclusive vertical extent, `ddof=0` std, linear `q05/q95`, `null` if `valid_rate < 0.80`.
+- **Fusion & controls (WP7):** Standardised balanced L2 logistic regression (`C ∈ {0.01,0.1,1,10}` by inner log-loss) on inner-OOF visual logits only: `B0` (point vCDR), `B1` (visual), `M1` (`B1`+mean vCDR), `M2` (`M1`+spread/valid_rate), `C1` (20 patient-level paired-eye permutations), `R1` (80%-coverage referral: calibrated max-prob vs `vCDR std`). Bounded temperature scaling (`T ∈ [0.05, 10.0]`) minimizes inner-OOF NLL (`D13`).
+- **Unified rejection accounting (`D9`):** Unlocalised/rejected eyes enter `"rejected_no_pred"` as false negatives in all-eye denominators, receive confidence `0.0` in tie-averaged AURC, and are excluded from ECE/Brier/AUC with `n_excluded_no_probs` reported. Outer-test scoring runs **once** via `scripts/evaluate_outer.py` (append-only `reports/test_ledger.csv`).
 
-- **Disc localiser (WP3):** U-Net [12] with an ImageNet-pretrained EfficientNet-B0 [13] encoder predicting a single disc channel on full images letterboxed (black padding, value 0) to 512 × 512. Bilinear resizing is used for RGB images and nearest-neighbour resizing for binary masks (`D11`). The ONH crop is a square centered on the predicted disc bounding box with side length `3 × max(width, height)` and black padding. Localisation fails if no predicted disc component covers at least 0.1% of the image area.
-- **Disc/cup segmenter (WP5):** Identical U-Net + EfficientNet-B0 architecture predicting two sigmoid channels (disc, cup) on 512 × 512 ONH crops with mask threshold 0.5. Training crops derive from ground-truth REFUGE1 discs with random scale in `[2.5, 3.5]` and shift up to 10% of disc diameter. Both localiser and segmenter train with `0.5 × soft Dice + 0.5 × BCE` (per-image Dice, ε = 10⁻⁶, `D11`), AdamW [24] (`lr = 3e-4`, `weight_decay = 1e-4`), batch size 8, up to 100 epochs, and early-stopping patience 15 on a dataset-stratified 15% external validation split (patient-grouped where IDs exist, disclosed if image-level). Per `D4`, **no PAPILA-informed tuning or performance-driven retries are permitted at gates G1 or G3**.
-- **Visual classifier (WP4):** `timm` `efficientnet_b0` [13] with ImageNet weights consuming 384 × 384 crops produced **by the localiser** (never from expert contours). It trains with balanced training-fold class weights `N / (3 × n_c)` (`D10`), weighted cross-entropy, AdamW (`weight_decay = 1e-4`), constant learning rate, batch size 16, head-only warmup for 5 epochs (`lr = 1e-3`), followed by full-layer fine-tuning for up to 40 epochs (patience 8 on inner macro-F1 starting after unfreezing). Learning-rate search covers `{1e-4, 3e-5}` only, selecting the rate with highest mean inner macro-F1 across the 4 inner folds; FP32 is the default precision (AMP requires separate approval per `D10`). Augmentations comprise horizontal flip, ±10° rotation, and ±0.15 brightness/contrast jitter. The outer-train encoder is refitted using the selected learning rate and median best inner epoch.
-- **Compute rule (`D3`, `D6`):** Total nested classifier runs equal `5 × 3 × (2 × 4 + 1) = 135`. Per Master Plan §6, an FP32 one-epoch Tesla T4 benchmark applies the conservative projection `135 × (5 × t_head + 40 × t_full) / 3600`: if projected compute exceeds 60 GPU hours, seeds reduce to `{11, 22}` (90 runs); otherwise all three seeds (`11, 22, 33`) are retained.
+---
 
-### 3.5 Test-Time Augmentation (TTA) and vCDR Features (WP6)
+## IV. Main Study Results
 
-For each successfully localised eye, the deterministic segmenter runs `K = 16` test-time augmentations: horizontal flip `{no, yes}` × rotation `{-10°, -5°, +5°, +10°}` × gamma `{0.9, 1.1}` (applied in `[0, 1]` RGB prior to ImageNet normalisation, with constant black rotation borders, `D12`). Predicted continuous probability maps are inverse-warped back to original crop coordinates using **bilinear interpolation** and thresholded at `0.5` before post-processing (`D12`):
+### A. Disc Localisation (`WP3`, Gate `G1`)
+- **Run v1 (baseline `flip_only`, `glaucotrust-wp3-localizer-g1` v1, commit `d588c4c`):** Chákṣu val Dice `0.97686`, PAPILA full-disc-in-crop mean **`0.91701`** (`24` loc failures, `17/16` crop-missed-GT) → **`G1: FAIL`**.
+- **Run D21 (single disclosed PAPILA-informed augmentation retry, `glaucotrust-wp3-localizer-g1-d21` v1, commit `313cf02`):** Fixed geometric/photometric recipe; Chákṣu val Dice `0.97739`, PAPILA full-disc-in-crop mean **`0.99385`** (`485/488` for both `exp1` and `exp2`; `3` failures: `RET055OD`, `RET093OD`, `RET268OD`; mean disc Dice `0.90618`) → **`G1: PASS / APPROVED` (`D22`)**.
 
-1. Retain the largest connected component of disc and cup separately.
-2. Compute `outside = area(cup − disc) / area(cup)`.
-3. A TTA sample is **valid** iff disc and cup are non-empty, `outside ≤ 0.05`, and disc does not touch the crop border.
-4. For valid samples, clip `cup = cup & disc` and compute `vCDR = vertical_extent(cup) / vertical_extent(disc)` using inclusive vertical extent (`y_max − y_min + 1`, `D12`).
-5. Aggregate `mean`, population `std` (`ddof = 0`), linear quantiles `q05` and `q95`, and `valid_rate = n_valid / 16`. **`q05–q95` is explicitly a TTA perturbation spread, not a confidence interval.**
-6. Anatomy is marked `available` iff `valid_rate ≥ 0.80` (`n_valid ≥ 13`); otherwise anatomy is `null` (never replaced by zero).
+### B. Zero-Shot Disc/Cup Segmentation (`WP5`, Gate `G3: FAIL`)
+Trained strictly on Chákṣu v2 (`glaucotrust-wp5-segmenter-s0` v1, `best_epoch = 64/79`, `1.552 h`, `papila_paths = 0`): in-domain Chákṣu val reached disc Dice **`0.97621`**, cup Dice **`0.92058`**. Zero-shot on PAPILA v2 (`n = 488`):
 
-When ground-truth annotations are valid but predicted masks fail (`D11` §C): empty predicted masks or localisation failures receive `Dice = 0` and `IoU = 0` with undefined vCDR error; non-empty predicted masks failing a validity check (`outside > 0.05` or touching border) retain their computed `Dice` and `IoU` with undefined vCDR error. In all cases, `n_vcdr_undefined` is reported alongside MAE, counted against `valid_rate`, and listed by `image_id`.
+| Criterion | Target | `exp1` | `exp2` | Mean / Actual | Status |
+|---|---|---:|---:|---:|:---:|
+| Disc Dice | `≥ 0.90` | `0.92029` | `0.87836` | **`0.89932`** | **FAIL** |
+| Cup Dice | `≥ 0.75` | `0.52030` | `0.49426` | **`0.50728`** | **FAIL** |
+| vCDR MAE | `≤ 0.10` | `0.18973` | `0.19237` | **`0.19105`** | **FAIL** |
+| Valid rate | `≥ 0.90` | — | — | **`0.99385`** (`485/488`) | **PASS** |
 
-### 3.6 Late Fusion, Calibration, Quality Gate, Referral, and Explanation (WP7–WP8)
+Predicted vCDR averaged `0.5488` vs GT `0.3668` (`exp1`) / `0.3634` (`exp2`), a **`+0.1820 / +0.1854` systematic upward bias** on `95.1% / 95.5%` of eyes, while Pearson correlation stayed `r = 0.7755 / 0.7745` (inter-expert MAE `0.0363`, bias `+0.0035`, `r = 0.9536`). Per `D4` and `D23`, **no retry was performed**, `G3 = FAIL` was accepted, anatomy was reported **negative**, and `M1`/`M2` were labelled **exploratory**.
 
-- **Fusion (`B0`, `M1`, `M2`):** L2-regularised logistic regression with standardised inputs, balanced class weights, and `C ∈ {0.01, 0.1, 1, 10}` selected by inner log-loss strictly on **out-of-fold** visual logits:
-  - `B0`: point vCDR only (TTA mean vCDR per `D5`; coverage reported explicitly).
-  - `B1`: visual classifier only (primary baseline).
-  - `M1`: 3 visual logits + TTA mean vCDR.
-  - `M2`: `M1` inputs + `std`, `q05`, `q95`, and `valid_rate`.
-  Rows with `null` anatomy are excluded from fusion training and routed to the visual-only fallback at test time.
-- **Negative control (`C1`):** `M2` evaluated over 20 permutations shuffling the uncertainty features (`std`, `q05`, `q95`, `valid_rate`) across patients while keeping each patient's OD/OS pair together, performed separately in training and test sets (`D13`).
-- **Calibration and selective referral (`R1`):** Separate bounded scalar temperatures (`T ∈ [0.05, 10.0]`) are fitted for fusion and visual-only paths by minimizing inner-OOF NLL (`D13`) [17]. Referral thresholds equal the 20th percentile of cross-fitted calibrated maximum probability (target 80% coverage). Forced referral applies whenever quality status is `"review"` or anatomy is `"unavailable"`. Experiment `R1` compares probability-based versus `vCDR std`-based referral at 80% coverage (reporting coverage both with and without forced referrals).
-- **Quality gate (`D9`, §5.4):** Reject undecodable images, shorter side `< 512 px`, or mean brightness `< 10` or `> 245` (upload API returns HTTP `422 BAD_DIMENSIONS` for `< 512 px` / `> 25 MP`, and HTTP `200 rejected_quality` for near-black/near-white). Flag `"review"` when Laplacian variance, brightness, or contrast falls outside the 1st–99th percentile inside the fundus mask of the run's training images (`review_bounds_source: "run_train_fundus_mask_p01_p99"`, `D14`). Quality `"review"` never removes eyes from evaluation metrics.
-- **Visual explanation:** Grad-CAM [19] computed on `conv_head` for the visual logit of the displayed class; the application explicitly states that Grad-CAM explains the visual encoder only, while anatomy regression coefficients are listed separately.
-- **Robustness (`R2`, `D13`):** Apply corruptions—Gaussian blur `σ ∈ {1, 2, 4}`, brightness/contrast factors `{0.6, 0.8, 1.2, 1.4}`, and JPEG quality `{70, 50, 30}`—to **raw images before the quality gate** and localiser, reporting rejection/forced-referral rates and end-to-end all-eye metrics.
+### C. Visual Baseline `B1` (`WP4`, `135/135` Runs, Gate `G2: PASS`)
+Executed across private Kaggle T4 kernels `s11` (`1.5377 h`), `s22` (`1.6456 h`), and `s33` (`1.5962 h`; pinned commit `4ef1cf5`). Single authorized outer-test evaluation (`reports/test_ledger.csv`, row 1) yielded **`B1` mean macro-F1 = `0.502236`** (95% patient-level bootstrap CI `[0.457421, 0.540779]`) > majority-class baseline `0.270402` → **`G2: PASS / APPROVED` (`D24`)**. Balanced accuracy was `0.494237`, suspect recall `0.210784` (CI `[0.139640, 0.286328]`), all-eye accuracy `0.669399`, uncalibrated AURC `0.214628`, Brier `0.532302`, ECE-10 `0.206793` (`n_excl = 3`). `D10` numerical reproducibility rerun (`s11_o0_refit`) measured `max_abs_logit_diff = 0.001336` (`mean = 0.000522`).
 
-### 3.7 Metrics, Rejection Accounting, Statistical Testing, and Gates
+### D. TTA Uncertainty Validity (`WP6`), Fusion (`WP7`, `G4`), & Referral (`R1`)
+On `485/488` available eyes (`features_hash = 88F5534A...12E15`), `vcdr_std` (`mean = 0.009302`, `median = 0.007990`) failed to track vCDR error (`exp1`: Spearman `ρ = −0.0269`, AUROC `0.4502`; `exp2`: `ρ = −0.0381`, AUROC `0.4342`) or inter-expert disagreement (`ρ = −0.0003`, `p = 0.9943`).
 
-- **Primary metric:** macro-F1. **Secondary metrics:** suspect recall, area under the risk–coverage curve (AURC [18]), per-class precision/recall/specificity/F1, balanced accuracy, confusion matrix, one-vs-rest AUC, 10 equal-width-bin ECE [17], Brier score, Dice, IoU, vCDR MAE, and Spearman correlation / error-detection AUROC of `vCDR std` against vCDR error and inter-expert disagreement.
-- **Unified offline rejection rule (`D9`):** Every quality-rejected or localisation-failed eye enters an explicit `"rejected_no_pred"` column in the confusion matrix, is never assigned a predicted class, counts as a false negative for its true class (keeping every eligible eye in denominators), and is ranked at lowest confidence (`0.0`) in risk–coverage/AURC calculations using **tie-averaging only**. Probabilistic calibration/ranking metrics (`ECE`, `Brier`, `OvR AUC`) are computed on predicted eyes only with `n_excluded_no_probs` reported alongside every value. All models (`B0`, `B1`, `M1`, `M2`, `C1`, `R1`) evaluate on the identical eye set.
-- **Statistical inference:** 2,000 patient-level bootstrap resamples; each split seed's metric is computed within each resample and averaged across seeds (never selecting a single best seed).
-- **Pre-specified gates (`G1`, `G3`, `G4`):**
-  - `G1` (WP3): full disc inside localiser crop on ≥ 95% of PAPILA eyes (mean across both experts); no PAPILA-informed retry (`D4`).
-  - `G2` (WP4): `B1` macro-F1 exceeds majority class; rerun reproducibility delta reported.
-  - `G3` (WP5): disc Dice ≥ 0.90, cup Dice ≥ 0.75, vCDR MAE ≤ 0.10, valid rate ≥ 90% (mean across experts); if failed, no PAPILA-informed retry (`D4`), report anatomy negative, and label `M1`/`M2` exploratory.
-  - `G4` (WP7): claim improvement for `M2` **only** if the 95% patient-level bootstrap interval of `M2 − M1` macro-F1 excludes zero, `M2` exceeds the 95th percentile of `C1`, **and** `G3` passed; otherwise report neutral or negative.
+| Model (mean across `s11,s22,s33`) | Macro-F1 (95% CI) | Suspect Rec | AURC | ECE-10 | Brier |
+|---|---:|---:|---:|---:|---:|
+| `B1` (shipped, raw) | `0.5022` (`[0.4574, 0.5408]`) | `0.2108` | `0.2146` | `0.2068` | `0.5323` |
+| `B0` (point vCDR, expl.) | `0.5095` (`[0.4570, 0.5603]`) | `0.2843` | `0.2367` | `0.0948` | `0.5273` |
+| `M1` (`B1`+vCDR, expl.) | `0.5282` (`[0.4840, 0.5695]`) | `0.3529` | `0.2649` | `0.0749` | `0.5150` |
+| `M2` (`M1`+spread, expl.) | `0.5250` (`[0.4788, 0.5673]`) | `0.3284` | `0.2630` | `0.0675` | `0.5140` |
+| `C1` (20-perm shuffle) | `0.5137` (`p95 = 0.5252`) | — | `0.2764` | — | — |
 
-### 3.8 Application Contract and Reproducibility Architecture (WP1, WP9)
+All three `G4` criteria failed: `G3` failed, paired **`M2 − M1 = −0.003163`** (95% CI `[−0.014869, +0.007535]`, crosses zero), and `M2` (`0.524972`) < `C1 p95` (`0.525239`). In **`R1`** (80% coverage, exploratory `M2`), calibrated max probability strongly outperformed `vCDR std` (**AURC `0.262967` vs `0.365136`**; accuracy `0.6761` vs `0.6453`).
 
-The prototype serves a single localhost-only Flask process calling one `InferenceService`, backed by a versioned bundle containing `manifest.json` (SHA-256 checksums, commit, data/fold hashes, `class_order`, preprocessing version), `localizer.safetensors`, `segmenter.safetensors`, `classifier.safetensors`, `fusion.json`, `calibration.json`, and `policy.yaml`. Startup verifies all six required bundle files, SHA-256 checksums, and matching `class_order` (`D14`). Endpoints (`GET /`, `POST /api/v1/predict`, `GET /api/v1/results/{id}/artifacts/{name}`, `GET /api/v1/health`, `GET /api/v1/model-info`) use Pydantic v2 schemas with a top-level `referral` object and `prediction = null` on quality rejection or localisation failure, SQLite audit logging (12-column `predictions` table), single-flight locking, EXIF-stripping re-encode, CSRF protection, cross-origin rejection, `nosniff`/`no-store` artifact headers, and 24-hour artifact expiry cleanup. Only after evaluation completes is a demo model refitted on all PAPILA data (shipping `M2` only if `G4` passes, else `B1`); training-set scores of the refitted demo model are never reported.
+### E. Calibration & `R2` Robustness (`WP8`)
+Applying the inner-OOF median temperature **`T = 3.32148`** to `B1` (`s11` clean outer test) reduced 10-bin ECE from `0.191853` to **`0.054993`** (`−71.3%`) and Brier from `0.519462` to **`0.455979`** (`macro-F1 = 0.516331` unchanged). Under raw-image `R2` corruptions (`glaucotrust-wp8-r2-wp9-demo`), the quality gate flagged `100%` of Gaussian blur (`σ = 1, 2, 4`), `44–46%` of extreme brightness (`0.6, 1.4`), `44%` of low contrast (`0.6`), and `57%` of `jpeg_q30`. Performance dropped most under `blur_sigma_4` (`macro-F1 0.3530`, `AURC 0.5041`) and `jpeg_q30` (`macro-F1 0.3936`, `6` loc failures). Grad-CAM on `conv_head` was verified (`139,587 B` PNG).
+
+---
+
+## V. Post-Hoc Extension: How Many `vCDR` Values Make a Chákṣu-Trained Model Usable?
+
+*Explicitly post-hoc and PAPILA-informed (`docs/EXTENSION.md`, frozen at `88cf104`/`ffa71b1`); main-study `G3 = FAIL` remains unchanged. Success rule: `vCDR MAE ≤ 0.10` in `≥ 97.5%` of draws.*
+
+### A. Cross-Site Grading Shift vs Within-Dataset Camera Shift
+Chákṣu leave-one-camera-out hold-outs trained strictly without the target camera (`glaucotrust-ext-holdout-bosch`, `glaucotrust-ext-holdout-forus`) preserved near-zero bias and high cup Dice zero-shot:
+- **Target `Bosch` (`n = 145`):** zero-shot `vCDR MAE = 0.03213`, **`bias = −0.00231`**, `cup Dice = 0.91838`, `disc Dice = 0.97867`, `valid = 1.0`.
+- **Target `Forus` (`n = 126`):** zero-shot `vCDR MAE = 0.03937`, **`bias = −0.00287`**, `cup Dice = 0.90067`, `disc Dice = 0.97652`, `valid = 1.0`.
+- **Target `PAPILA v2` (`n = 485`):** zero-shot `vCDR MAE = 0.19105`, **`bias = +0.1820 / +0.1854`**, `cup Dice = 0.50728`, `disc Dice = 0.89932`.
+
+Thus, changing camera hardware under the same `STAPLE` grading panel incurred virtually no bias, whereas crossing sites and annotation conventions produced the entire `+0.18` cup offset.
+
+### B. Adaptation Curves on PAPILA v2 (`K` Patients, 500 Draws)
+| Arm | `K = 5` (MAE / `%≤0.10`) | `K = 10` | `K = 20` | `K = 50` | Cup Dice | G-vs-H AUC |
+|---|---:|---:|---:|---:|---:|---:|
+| Zero-shot (`K=0`) | `0.19105` / `0.0%` | — | — | — | `0.50728` | `0.83828` |
+| **Offset** (CPU) | `0.09501` / `81.0%` | `0.09214` / `92.0%` | `0.09039` / `97.4%` | **`0.08927` / `100.0%`** | `0.50728`* | `0.83890` |
+| **Linear** (CPU) | `0.08587` / `88.6%` | `0.08051` / `96.2%` | **`0.07783` / `98.8%`** | **`0.07574` / `100.0%`** | `0.50728`* | `0.83869` |
+| Cup threshold (GPU) | `0.16502` / `0.0%` | `0.16478` / `0.0%` | `0.16462` / `0.0%` | `0.16470` / `0.0%` | `0.54502` | `0.82848` |
+| Number-only decoder (GPU) | `0.11429` / `15.28%` (`n=373`†) | `NOT RUN`† | `NOT RUN`† | `NOT RUN`† | `0.54487` | `0.80328` |
+
+*\*Scalar-only calibration leaves masks unchanged. †`glaucotrust-ext-vcdr-gpu` hit its 4.0 h wall-clock cap at `draw 373` of `K=5`; `K=10,20,50` and `mask_finetune` did not run.*
+
+On PAPILA v2, **simple linear scalar calibration passed the 97.5% reliability criterion at `K = 20` patients (`98.8% ≤ 0.10`, mean MAE `0.07783`)**, whereas `offset` required `K = 50` (`100%`), `cup_threshold` saturated at `τ = 0.99` (`0.0%` pass), and short `K=5` number-only decoder tuning degraded both disc Dice (`0.9049 → 0.8803`) and glaucoma-vs-healthy AUC (`0.8386 → 0.8033`). On the already-unbiased Chákṣu hold-outs, every arm passed `≥ 97.5%` at all tested `K` (including `K=0`), and small-`K` calibration slightly *increased* MAE due to sampling variance.
+
+---
+
+## VI. Limitations and Conclusion
+
+Limitations include single-site, single-camera classification data (`PAPILA v2`), small suspect class (`n = 68`), automated rather than human duplicate screening (`D19`), missing patient IDs for 1,285 Chákṣu images, wall-clock caps leaving `K ≥ 10` GPU number-only decoder and PAPILA mask-finetune arms unrun, and an unweighted demo refit script bug disclosed in `reports/WP9.md` (main CV unaffected). **No clinical or generalisation claim is made.** Consistent with Wundram et al. [11], TTA vCDR spread did not improve glaucoma classification over a point vCDR estimate or calibrated visual baseline (`G4` neutral/negative). Consequently, the shipped GlaucoTrust prototype deploys the temperature-scaled visual baseline **`B1`** with quality gating, referral, and `conv_head` Grad-CAM attribution.
 
 ---
 
 ## References
 
-All links below were opened and verified on 2026-12-22.
+All links verified during project auditing (2026-12-22 to 2026-12-26).
 
-1. Tham, Y.-C., Li, X., Wong, T. Y., Quigley, H. A., & Aung, T. (2014). Global prevalence of glaucoma and projections of glaucoma burden through 2040: a systematic review and meta-analysis. *Ophthalmology*, 121(11), 2081–2090. https://pubmed.ncbi.nlm.nih.gov/24974815/
-2. Kovalyk, O., Morales-Sánchez, J., Verdú-Monedero, R., Sellés-Navarro, I., Palazón-Cabanes, A., & Sancho-Gómez, J.-L. (2022). PAPILA: Dataset with fundus images and clinical data of both eyes of the same patient for glaucoma assessment. *Scientific Data*, 9, 291. https://doi.org/10.1038/s41597-022-01388-1 (PMC: https://pmc.ncbi.nlm.nih.gov/articles/PMC9184612/)
-3. Kovalyk, O., Morales-Sánchez, J., Verdú-Monedero, R., Sellés-Navarro, I., Palazón-Cabanes, A., & Sancho-Gómez, J.-L. (2024). Author Correction: PAPILA: Dataset with fundus images and clinical data of both eyes of the same patient for glaucoma assessment. *Scientific Data*, 11, 391. https://doi.org/10.1038/s41597-024-03175-6 (PMC: https://pmc.ncbi.nlm.nih.gov/articles/PMC11024128/)
-4. PAPILA Dataset v2 (Figshare API metadata record, DOI `10.6084/m9.figshare.14798004.v2`, published 2022-05-06). https://api.figshare.com/v2/articles/14798004/versions/2
-5. Orlando, J. I., Fu, H., Breda, J. B., van Keer, K., Bathula, D. R., Diaz-Pinto, A., et al. (2020). REFUGE Challenge: A unified framework for evaluating automated methods for glaucoma assessment from fundus photographs. *Medical Image Analysis*, 59, 101570. https://doi.org/10.1016/j.media.2019.101570 (preprint: https://arxiv.org/abs/1910.03667)
-6. REFUGE Challenge — Official Frequently Asked Questions (Q&A). https://refuge.grand-challenge.org/QandA/
-7. Fang, H., Li, F., Wu, J., Fu, H., Sun, X., et al. (2022). REFUGE2 Challenge: A Treasure Trove for Multi-Dimension Analysis and Evaluation in Glaucoma Screening. *arXiv preprint*. https://arxiv.org/abs/2202.08994
-8. Bajwa, M. N., Singh, G. A. P., Neumeier, W., Malik, M. I., Dengel, A., & Ahmed, S. (2020). G1020: A Benchmark Retinal Fundus Image Dataset for Computer-Aided Glaucoma Detection. *arXiv preprint* / IJCNN 2020. https://arxiv.org/abs/2006.09158
-9. Wundram, A. M., Fischer, P., Wunderlich, S., Faber, H., Koch, L. M., Berens, P., & Baumgartner, C. F. (2024). Leveraging Probabilistic Segmentation Models for Improved Glaucoma Diagnosis: A Clinical Pipeline Approach. *Proceedings of Machine Learning Research* (MIDL 2024), 250, 1725–1740. https://proceedings.mlr.press/v250/wundram24a.html (PDF: https://raw.githubusercontent.com/mlresearch/v250/main/assets/wundram24a/wundram24a.pdf)
-10. Kumar, J. R. H., Seelamantula, C. S., Gagan, J. H., Kamath, Y. S., et al. (2023). Chákṣu: A glaucoma specific fundus image database. *Scientific Data*, 10, 70. https://doi.org/10.1038/s41597-023-01943-4 (Author Correction: https://doi.org/10.1038/s41597-023-02084-4)
-11. Almazroa, A. A., Alodhayb, S., Osman, E., Ramadan, E., Hummadi, M., Dlaim, M., Alkatee, M., Raahemifar, K., & Lakshminarayanan, V. (2018). Retinal fundus images for glaucoma analysis: the RIGA dataset. *SPIE Medical Imaging 2018: Imaging Informatics for Healthcare, Research, and Applications*. https://doi.org/10.1117/12.2293584
-12. Ronneberger, O., Fischer, P., & Brox, T. (2015). U-Net: Convolutional Networks for Biomedical Image Segmentation. *arXiv preprint*. https://arxiv.org/abs/1505.04597
-13. Tan, M., & Le, Q. V. (2019). EfficientNet: Rethinking Model Scaling for Convolutional Neural Networks. *arXiv preprint*. https://arxiv.org/abs/1905.11946
-14. Kohl, S. A. A., Romera-Paredes, B., Meyer, C., De Fauw, J., et al. (2018). A Probabilistic U-Net for Segmentation of Ambiguous Images. *arXiv preprint*. https://arxiv.org/abs/1806.05034
-15. Baumgartner, C. F., Tezcan, K. C., Chaitanya, K., Hötker, A. M., et al. (2019). PHiSeg: Capturing Uncertainty in Medical Image Segmentation. *arXiv preprint*. https://arxiv.org/abs/1906.04045
-16. Gal, Y., & Ghahramani, Z. (2015). Dropout as a Bayesian Approximation: Representing Model Uncertainty in Deep Learning. *arXiv preprint*. https://arxiv.org/abs/1506.02142
-17. Guo, C., Pleiss, G., Sun, Y., & Weinberger, K. Q. (2017). On Calibration of Modern Neural Networks. *arXiv preprint*. https://arxiv.org/abs/1706.04599
-18. Geifman, Y., & El-Yaniv, R. (2017). Selective Classification for Deep Neural Networks. *arXiv preprint*. https://arxiv.org/abs/1705.08500
-19. Selvaraju, R. R., Cogswell, M., Das, A., Vedantam, R., et al. (2017). Grad-CAM: Visual Explanations from Deep Networks via Gradient-based Localization. *arXiv preprint*. https://arxiv.org/abs/1610.02391
-20. Lowe, D. G. (2004). Distinctive Image Features from Scale-Invariant Keypoints. *International Journal of Computer Vision*, 60(2), 91–110. https://doi.org/10.1023/B:VISI.0000029664.99615.94
-21. Fischler, M. A., & Bolles, R. C. (1981). Random sample consensus. *Communications of the ACM*, 24(6), 381–395. https://doi.org/10.1145/358669.358692
-22. scikit-learn Pull Request #32540: *FIX stratification in StratifiedGroupKFold when shuffle=True* (merged 2025-10-29). https://github.com/scikit-learn/scikit-learn/pull/32540
-23. scikit-learn Version 1.8 Release Notes. https://scikit-learn.org/stable/whats_new/v1.8.html
-24. Loshchilov, I., & Hutter, F. (2017). Decoupled Weight Decay Regularization. *arXiv preprint*. https://arxiv.org/abs/1711.05101
+[1] Y.-C. Tham et al., "Global prevalence of glaucoma and projections of glaucoma burden through 2040," *Ophthalmology*, 121(11):2081–2090, 2014. https://pubmed.ncbi.nlm.nih.gov/24974815/  
+[2] O. Ronneberger, P. Fischer, and T. Brox, "U-Net: Convolutional Networks for Biomedical Image Segmentation," *arXiv:1505.04597*, 2015. https://arxiv.org/abs/1505.04597  
+[3] M. Tan and Q. V. Le, "EfficientNet: Rethinking Model Scaling for Convolutional Neural Networks," *arXiv:1905.11946*, 2019. https://arxiv.org/abs/1905.11946  
+[4] O. Kovalyk et al., "PAPILA: Dataset with fundus images and clinical data of both eyes of the same patient for glaucoma assessment," *Scientific Data*, 9:291, 2022. https://doi.org/10.1038/s41597-022-01388-1  
+[5] PAPILA Dataset v2, Figshare DOI `10.6084/m9.figshare.14798004.v2`, 2022. https://api.figshare.com/v2/articles/14798004/versions/2  
+[6] J. R. H. Kumar et al., "Chákṣu: A glaucoma specific fundus image database," *Scientific Data*, 10:70, 2023. https://doi.org/10.1038/s41597-023-01943-4  
+[7] J. I. Orlando et al., "REFUGE Challenge," *Medical Image Analysis*, 59:101570, 2020. https://arxiv.org/abs/1910.03667  
+[8] H. Fang et al., "REFUGE2 Challenge," *arXiv:2202.08994*, 2022. https://arxiv.org/abs/2202.08994  
+[9] M. N. Bajwa et al., "G1020: A Benchmark Retinal Fundus Image Dataset," *arXiv:2006.09158*, 2020. https://arxiv.org/abs/2006.09158  
+[10] F. J. Fumero Batista et al., "RIM-ONE DL: A Unified Retinal Image Database for Assessing Glaucoma Using Deep Learning," *Image Analysis & Stereology*, 39(3):161–167, 2020. https://github.com/miag-ull/rim-one-dl  
+[11] A. M. Wundram et al., "Leveraging Probabilistic Segmentation Models for Improved Glaucoma Diagnosis: A Clinical Pipeline Approach," *PMLR (MIDL)*, 250:1725–1740, 2024. https://proceedings.mlr.press/v250/wundram24a.html  
+[12] S. A. A. Kohl et al., "A Probabilistic U-Net for Segmentation of Ambiguous Images," *arXiv:1806.05034*, 2018. https://arxiv.org/abs/1806.05034  
+[13] C. F. Baumgartner et al., "PHiSeg: Capturing Uncertainty in Medical Image Segmentation," *arXiv:1906.04045*, 2019. https://arxiv.org/abs/1906.04045  
+[14] Y. Gal and Z. Ghahramani, "Dropout as a Bayesian Approximation," *arXiv:1506.02142*, 2015. https://arxiv.org/abs/1506.02142  
+[15] C. Guo et al., "On Calibration of Modern Neural Networks," *arXiv:1706.04599*, 2017. https://arxiv.org/abs/1706.04599  
+[16] Y. Geifman and R. El-Yaniv, "Selective Classification for Deep Neural Networks," *arXiv:1705.08500*, 2017. https://arxiv.org/abs/1705.08500  
+[17] R. R. Selvaraju et al., "Grad-CAM: Visual Explanations from Deep Networks," *arXiv:1610.02391*, 2017. https://arxiv.org/abs/1610.02391  
+[18] H. Kervadec et al., "Constrained-CNN losses for weakly supervised segmentation," *Medical Image Analysis*, 54:88–99, 2019. https://doi.org/10.1016/j.media.2019.02.009  
+[19] M. Bateson et al., "Source-Relaxed Domain Adaptation for Image Segmentation," *MICCAI 2020*. https://arxiv.org/abs/2005.03697  
+[20] M. Bateson et al., "Constrained Domain Adaptation for Image Segmentation," *IEEE TMI*, 40(7):1875–1887, 2021. https://doi.org/10.1109/TMI.2021.3067688  
+[21] Y. Meng et al., "Dual Consistency Enabled Weakly and Semi-Supervised Optic Disc and Cup Segmentation With Dual Adaptive Graph Convolutional Networks," *IEEE TMI*, 42(2):416–429, 2023. https://doi.org/10.1109/TMI.2022.3203318  
+[22] Y. Meng et al., "Multi-granularity learning of explicit geometric constraint and contrast for label-efficient medical image segmentation and differentiable clinical function assessment," *Medical Image Analysis*, 95:103183, 2024. https://doi.org/10.1016/j.media.2024.103183  

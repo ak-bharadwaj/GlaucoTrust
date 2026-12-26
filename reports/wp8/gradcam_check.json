@@ -1,0 +1,7 @@
+{
+  "verified": true,
+  "target_layer": "conv_head",
+  "sample_png_bytes": 139587,
+  "png_magic_ok": true,
+  "note": "Explains visual encoder conv_head logit only; patient image not saved or committed."
+}

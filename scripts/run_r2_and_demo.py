@@ -308,7 +308,7 @@ def main(argv: list[str] | None = None) -> int:
         torch.cuda.manual_seed_all(42)
 
     cnt = Counter(y for _, y in demo_items)
-    c_weights = compute_balanced_class_weights({0: cnt[0], 1: cnt[1], 2: cnt[2]})
+    c_weights = compute_balanced_class_weights([y for _, y in demo_items])
     g = torch.Generator()
     g.manual_seed(42)
     loader = DataLoader(DemoDS(), batch_size=16, shuffle=True, num_workers=2, generator=g)

@@ -1,0 +1,339 @@
+{
+  "timestamp_utc": "2026-12-25T09:25:59.722775+00:00",
+  "protocol": "docs/EXTENSION.md \u00a75 (Chaksu leave-one-camera-out)",
+  "target_camera": "Bosch",
+  "source_train_n": 1020,
+  "source_val_n": 180,
+  "target_n_evaluated": 145,
+  "sampling_unit_note": "K counts images where patient IDs are missing (Forus & non-P* Bosch). Known Bosch P<n> pairs remain grouped.",
+  "best_epoch": 13,
+  "best_source_val_disc_dice": 0.97541,
+  "best_source_val_cup_dice": 0.92424,
+  "base_checkpoint_sha256": "3A08ED477D210AB768A248181174FFD02C34E1D28FF1F70F8B5625EF19C2A850",
+  "zero_shot_target": {
+    "mae": 0.03213,
+    "bias": -0.00231,
+    "bias_median": 0.00581,
+    "cup_dice": 0.91838,
+    "disc_dice": 0.97867,
+    "valid_rate": 1.0
+  },
+  "elapsed_hours": 3.504,
+  "arms": {
+    "no_adaptation": {
+      "0": {
+        "mae": 0.03213,
+        "bias": -0.00231,
+        "bias_median": 0.00581,
+        "cup_dice": 0.91838,
+        "disc_dice": 0.97867,
+        "valid_rate": 1.0,
+        "pct_draws_le_0_10": 100.0
+      }
+    },
+    "offset": {
+      "5": {
+        "n_draws": 500,
+        "vcdr_mae": {
+          "mean": 0.03535,
+          "median": 0.03388,
+          "p95": 0.04409,
+          "p97_5": 0.04786,
+          "pct_draws_le_0_10": 100.0,
+          "success_ge_97_5pct": true
+        },
+        "glaucoma_vs_healthy_auc": "N/A (no diagnosis labels in Chaksu STAPLE bundle)"
+      },
+      "10": {
+        "n_draws": 500,
+        "vcdr_mae": {
+          "mean": 0.03394,
+          "median": 0.03323,
+          "p95": 0.03803,
+          "p97_5": 0.04082,
+          "pct_draws_le_0_10": 100.0,
+          "success_ge_97_5pct": true
+        },
+        "glaucoma_vs_healthy_auc": "N/A (no diagnosis labels in Chaksu STAPLE bundle)"
+      },
+      "20": {
+        "n_draws": 500,
+        "vcdr_mae": {
+          "mean": 0.03324,
+          "median": 0.033,
+          "p95": 0.0366,
+          "p97_5": 0.03776,
+          "pct_draws_le_0_10": 100.0,
+          "success_ge_97_5pct": true
+        },
+        "glaucoma_vs_healthy_auc": "N/A (no diagnosis labels in Chaksu STAPLE bundle)"
+      },
+      "50": {
+        "n_draws": 500,
+        "vcdr_mae": {
+          "mean": 0.03261,
+          "median": 0.03257,
+          "p95": 0.03567,
+          "p97_5": 0.03634,
+          "pct_draws_le_0_10": 100.0,
+          "success_ge_97_5pct": true
+        },
+        "glaucoma_vs_healthy_auc": "N/A (no diagnosis labels in Chaksu STAPLE bundle)"
+      }
+    },
+    "linear": {
+      "5": {
+        "n_draws": 500,
+        "vcdr_mae": {
+          "mean": 0.0409,
+          "median": 0.03764,
+          "p95": 0.05758,
+          "p97_5": 0.06862,
+          "pct_draws_le_0_10": 99.4,
+          "success_ge_97_5pct": true
+        },
+        "glaucoma_vs_healthy_auc": "N/A (no diagnosis labels in Chaksu STAPLE bundle)"
+      },
+      "10": {
+        "n_draws": 500,
+        "vcdr_mae": {
+          "mean": 0.03597,
+          "median": 0.03474,
+          "p95": 0.04302,
+          "p97_5": 0.04529,
+          "pct_draws_le_0_10": 100.0,
+          "success_ge_97_5pct": true
+        },
+        "glaucoma_vs_healthy_auc": "N/A (no diagnosis labels in Chaksu STAPLE bundle)"
+      },
+      "20": {
+        "n_draws": 500,
+        "vcdr_mae": {
+          "mean": 0.03422,
+          "median": 0.03384,
+          "p95": 0.03808,
+          "p97_5": 0.03891,
+          "pct_draws_le_0_10": 100.0,
+          "success_ge_97_5pct": true
+        },
+        "glaucoma_vs_healthy_auc": "N/A (no diagnosis labels in Chaksu STAPLE bundle)"
+      },
+      "50": {
+        "n_draws": 500,
+        "vcdr_mae": {
+          "mean": 0.03308,
+          "median": 0.03299,
+          "p95": 0.03634,
+          "p97_5": 0.03684,
+          "pct_draws_le_0_10": 100.0,
+          "success_ge_97_5pct": true
+        },
+        "glaucoma_vs_healthy_auc": "N/A (no diagnosis labels in Chaksu STAPLE bundle)"
+      }
+    },
+    "cup_threshold": {
+      "5": {
+        "n_draws": 500,
+        "vcdr_mae": {
+          "mean": 0.03476,
+          "median": 0.03367,
+          "p95": 0.03982,
+          "p97_5": 0.04515,
+          "pct_draws_le_0_10": 100.0,
+          "success_ge_97_5pct": true
+        },
+        "glaucoma_vs_healthy_auc": "N/A (no diagnosis labels in Chaksu STAPLE bundle)",
+        "cup_dice": {
+          "mean": 0.9147,
+          "median": 0.91632
+        },
+        "disc_dice_mean": 0.97867,
+        "valid_rate_mean": 1.0
+      },
+      "10": {
+        "n_draws": 500,
+        "vcdr_mae": {
+          "mean": 0.03372,
+          "median": 0.03302,
+          "p95": 0.03787,
+          "p97_5": 0.03868,
+          "pct_draws_le_0_10": 100.0,
+          "success_ge_97_5pct": true
+        },
+        "glaucoma_vs_healthy_auc": "N/A (no diagnosis labels in Chaksu STAPLE bundle)",
+        "cup_dice": {
+          "mean": 0.91614,
+          "median": 0.91694
+        },
+        "disc_dice_mean": 0.97866,
+        "valid_rate_mean": 1.0
+      },
+      "20": {
+        "n_draws": 500,
+        "vcdr_mae": {
+          "mean": 0.033,
+          "median": 0.03276,
+          "p95": 0.03658,
+          "p97_5": 0.03719,
+          "pct_draws_le_0_10": 100.0,
+          "success_ge_97_5pct": true
+        },
+        "glaucoma_vs_healthy_auc": "N/A (no diagnosis labels in Chaksu STAPLE bundle)",
+        "cup_dice": {
+          "mean": 0.91711,
+          "median": 0.91738
+        },
+        "disc_dice_mean": 0.97865,
+        "valid_rate_mean": 1.0
+      },
+      "50": {
+        "n_draws": 500,
+        "vcdr_mae": {
+          "mean": 0.03238,
+          "median": 0.03239,
+          "p95": 0.03549,
+          "p97_5": 0.03628,
+          "pct_draws_le_0_10": 100.0,
+          "success_ge_97_5pct": true
+        },
+        "glaucoma_vs_healthy_auc": "N/A (no diagnosis labels in Chaksu STAPLE bundle)",
+        "cup_dice": {
+          "mean": 0.9178,
+          "median": 0.91789
+        },
+        "disc_dice_mean": 0.97869,
+        "valid_rate_mean": 1.0
+      }
+    },
+    "number_only_decoder": {
+      "5": {
+        "n_draws": 100,
+        "vcdr_mae": {
+          "mean": 0.03453,
+          "median": 0.03373,
+          "p95": 0.0402,
+          "p97_5": 0.04111,
+          "pct_draws_le_0_10": 100.0,
+          "success_ge_97_5pct": true
+        },
+        "glaucoma_vs_healthy_auc": "N/A (no diagnosis labels in Chaksu STAPLE bundle)",
+        "cup_dice": {
+          "mean": 0.91781,
+          "median": 0.91821
+        },
+        "disc_dice_mean": 0.97532,
+        "valid_rate_mean": 1.0
+      },
+      "10": {
+        "n_draws": 100,
+        "vcdr_mae": {
+          "mean": 0.03406,
+          "median": 0.03357,
+          "p95": 0.03829,
+          "p97_5": 0.03899,
+          "pct_draws_le_0_10": 100.0,
+          "success_ge_97_5pct": true
+        },
+        "glaucoma_vs_healthy_auc": "N/A (no diagnosis labels in Chaksu STAPLE bundle)",
+        "cup_dice": {
+          "mean": 0.91759,
+          "median": 0.9176
+        },
+        "disc_dice_mean": 0.97531,
+        "valid_rate_mean": 1.0
+      },
+      "20": {
+        "n_draws": 100,
+        "vcdr_mae": {
+          "mean": 0.03305,
+          "median": 0.03301,
+          "p95": 0.03646,
+          "p97_5": 0.03736,
+          "pct_draws_le_0_10": 100.0,
+          "success_ge_97_5pct": true
+        },
+        "glaucoma_vs_healthy_auc": "N/A (no diagnosis labels in Chaksu STAPLE bundle)",
+        "cup_dice": {
+          "mean": 0.9185,
+          "median": 0.91835
+        },
+        "disc_dice_mean": 0.97546,
+        "valid_rate_mean": 1.0
+      },
+      "50": {
+        "n_draws": 70,
+        "vcdr_mae": {
+          "mean": 0.03245,
+          "median": 0.03215,
+          "p95": 0.03654,
+          "p97_5": 0.03712,
+          "pct_draws_le_0_10": 100.0,
+          "success_ge_97_5pct": true
+        },
+        "glaucoma_vs_healthy_auc": "N/A (no diagnosis labels in Chaksu STAPLE bundle)",
+        "cup_dice": {
+          "mean": 0.91881,
+          "median": 0.91895
+        },
+        "disc_dice_mean": 0.97637,
+        "valid_rate_mean": 1.0
+      }
+    },
+    "mask_finetune_upper_bound": {
+      "5": {
+        "n_draws": 20,
+        "vcdr_mae": {
+          "mean": 0.03368,
+          "median": 0.03271,
+          "p95": 0.03847,
+          "p97_5": 0.03891,
+          "pct_draws_le_0_10": 100.0,
+          "success_ge_97_5pct": true
+        },
+        "glaucoma_vs_healthy_auc": "N/A (no diagnosis labels in Chaksu STAPLE bundle)",
+        "cup_dice": {
+          "mean": 0.91786,
+          "median": 0.91873
+        },
+        "disc_dice_mean": 0.97789,
+        "valid_rate_mean": 1.0
+      },
+      "10": {
+        "n_draws": 20,
+        "vcdr_mae": {
+          "mean": 0.03318,
+          "median": 0.03291,
+          "p95": 0.03526,
+          "p97_5": 0.03606,
+          "pct_draws_le_0_10": 100.0,
+          "success_ge_97_5pct": true
+        },
+        "glaucoma_vs_healthy_auc": "N/A (no diagnosis labels in Chaksu STAPLE bundle)",
+        "cup_dice": {
+          "mean": 0.91988,
+          "median": 0.92041
+        },
+        "disc_dice_mean": 0.97834,
+        "valid_rate_mean": 1.0
+      },
+      "20": {
+        "n_draws": 20,
+        "vcdr_mae": {
+          "mean": 0.03277,
+          "median": 0.03236,
+          "p95": 0.03641,
+          "p97_5": 0.03648,
+          "pct_draws_le_0_10": 100.0,
+          "success_ge_97_5pct": true
+        },
+        "glaucoma_vs_healthy_auc": "N/A (no diagnosis labels in Chaksu STAPLE bundle)",
+        "cup_dice": {
+          "mean": 0.92076,
+          "median": 0.92127
+        },
+        "disc_dice_mean": 0.97871,
+        "valid_rate_mean": 1.0
+      }
+    }
+  }
+}
