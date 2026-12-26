@@ -2,47 +2,40 @@
 
 > **Disclaimer:** Research prototype only; **not** a clinical diagnostic device.
 
-Authoritative plan: [`docs/GlaucoTrust Master Plan.md`](docs/GlaucoTrust%20Master%20Plan.md) (dated 03 December 2026).  
-Decision register: [`docs/DECISIONS.md`](docs/DECISIONS.md).
+Authoritative plan: [`docs/GlaucoTrust Master Plan.md`](docs/GlaucoTrust%20Master%20Plan.md)  
+Decision register: [`docs/DECISIONS.md`](docs/DECISIONS.md)  
+Post-hoc extension: [`docs/EXTENSION.md`](docs/EXTENSION.md) · [`reports/EXTENSION_REPORT.md`](reports/EXTENSION_REPORT.md)  
+`v2, post-hoc` recipe list: [`docs/V2_RECIPE.md`](docs/V2_RECIPE.md)  
+Manuscript draft (IEEE format): [`paper/draft.md`](paper/draft.md)
 
-## Current Status
-- **WP0 / G0:** **`APPROVED` (conditional)** (`D17`) — `PAPILA v2` verified & reconciled (`244` patients / `488` eyes / `333-87-68`), `D6` FP32 Tesla T4 benchmark `33.47 h <= 60.0 h` → `KEEP_135_RUNS`. Condition: **`REFUGE1` (`D1`/`D2`) must be resolved before any WP3 work.**
-- **WP1:** Repository scaffold, exact lock file, CI, approved `D9`/`D14` contracts, stub pipeline, and Flask API (`health`, `predict`, `model-info`, `artifacts`, `/`). **No model or training code yet.**
+## One-Command Local Offline Setup & Start (Windows PowerShell)
 
-## Repository Layout
-```text
-app.py                      # Localhost-only Flask entrypoint (debug off)
-pyproject.toml              # Package metadata & Python 3.12 requirement
-requirements-lock.txt       # Exact WP1 CPU/CI runtime + dev lock file
-configs/policy.stub.yaml    # Stub policy.yaml matching approved D14 schema
-env/kaggle/evidence/requirements-kaggle-py312.lock  # Kaggle CUDA 13.0 GPU lock
-src/glaucotrust/
-  contracts/                # Pydantic v2 D14 schemas & §7 module Protocols
-  preprocessing/            # Shared upload validation, magic-byte sniffing, EXIF stripping
-  services/                 # SQLite audit store, artifact cleanup, WP1 stub pipeline
-  api/                      # Flask app factory & §7 endpoints
-  data/ quality/ models/ anatomy/ uncertainty/ fusion/ evaluation/ explain/
-scripts/                    # WP0 audit & D6 benchmark scripts
-tests/                      # unit/, integration/, api/, fixtures/ (synthetic only)
-data/                       # Local raw/ (gitignored), manifests/, splits/
-reports/                    # Committed WP reports (no stub/synthetic results)
+1. **Setup** (creates Python 3.12 `.venv`, installs CPU ML stack, verifies & assembles offline bundle from gitignored `models_local/` if present):
+```powershell
+.\setup.ps1
 ```
 
-## Quick Start (Python 3.12)
+2. **Start** (runs fully offline on CPU at `http://127.0.0.1:5000`, `debug=False`, `HF_HUB_OFFLINE=1`):
+```powershell
+.\start.ps1
+```
+
+### Private Model Weights (`models_local/`, gitignored)
+Place the three checksum-verified `.safetensors` files downloaded from your private Kaggle account in `models_local/`:
+- `localizer.safetensors` (SHA-256 `36A5C493D71904C812605C6CBA779D399FF442BCD8E9C8C1BFC3A482BE19B801`)
+- `segmenter.safetensors` (SHA-256 `F649AC3027B2211CCA7C347E520D5EA14B86940D8FB20DD4DC8597F81E13C020`)
+- `classifier_b1_demo.safetensors` (`6D340156DA75EABE5DD612FA28134B0F0A7C1FA90E3986B59E960BBF3CC269CA`) or `classifier.safetensors`
+
+## Summary of Main Study Status
+- **WP0–WP2:** Complete (`PAPILA v2` `244` patients / `488` eyes; `Chákṣu v2` `1,345` images `CC BY 4.0`).
+- **WP3 / G1:** v1 `FAIL` (`0.91701`), single `D21` retry **`PASS / APPROVED`** (`0.99385`).
+- **WP4 / G2:** `135/135` runs, `B1` macro-F1 **`0.502236`** vs majority `0.270402` → **`PASS / APPROVED`**.
+- **WP5 / G3:** Zero-shot Chákṣu → PAPILA cup Dice `0.50728`, vCDR MAE `0.19105` → **`FAIL`** (accepted no retry per `D4`/`D23`).
+- **WP6–WP7 / G4:** Negative/neutral (`M2−M1 = -0.003163`, CI `[-0.0149, +0.0075]`); shipped bundle uses **`B1`** (`T = 3.32148`).
+- **WP8–WP9:** Calibration (`ECE-10 0.1919 → 0.0550`), `R2` corruptions, Grad-CAM (`conv_head`), offline UI & security complete.
+
+## Testing (CI / Fresh Clone)
 ```bash
-python3.12 -m venv .venv
-source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -r requirements-lock.txt
-pip install --no-deps -e .
-ruff check src scripts tests app.py
+ruff check src scripts tests
 pytest -q
 ```
-
-Run the stub Flask app locally (`127.0.0.1` only, `debug=False`):
-```bash
-python app.py
-```
-
-## Boundaries
-- No datasets, patient images, or model checkpoints are tracked in Git or CI.
-- Stub pipeline outputs exist solely for application wiring/testing and are **never** placed in `reports/`.

@@ -49,6 +49,7 @@ from glaucotrust.preprocessing.geometry import (
     imagenet_normalize,
 )
 from glaucotrust.preprocessing.validation import validate_and_reencode_upload
+from glaucotrust.quality.fundus_check import check_is_fundus_like
 from glaucotrust.quality.gate import FundusQualityService
 from glaucotrust.services.stubs import StubArtifactStore, StubReportBuilder
 from glaucotrust.uncertainty.tta import UnetTtaSegmenter
@@ -127,6 +128,10 @@ class RealInferenceService:
         assert self._loc is not None and self._seg is not None and self._clf is not None and self._explainer is not None
         upload = validate_and_reencode_upload(raw_bytes)
         q_res: QualityResult = self.quality_svc.assess(upload.image)
+        if q_res.status != "reject":
+            is_fundus, nf_reasons, _ = check_is_fundus_like(upload.image)
+            if not is_fundus:
+                q_res = QualityResult(status="reject", scores=q_res.scores, reasons=nf_reasons)
         if q_res.status == "reject":
             resp = self.report_builder.build(
                 request_id=request_id,

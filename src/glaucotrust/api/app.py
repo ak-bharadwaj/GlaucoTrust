@@ -15,6 +15,7 @@ from urllib.parse import urlparse
 from flask import Flask, Response, jsonify, request, session
 from werkzeug.exceptions import RequestEntityTooLarge
 
+from glaucotrust.api.ui_template import UI_HTML_TEMPLATE
 from glaucotrust.contracts.schemas import (
     ALLOWED_ARTIFACT_NAMES,
     CANONICAL_CLASS_ORDER,
@@ -39,41 +40,6 @@ from glaucotrust.services.stubs import (
 )
 
 logger = logging.getLogger("glaucotrust.api")
-
-_UPLOAD_PAGE_TEMPLATE = """<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <title>GlaucoTrust — Research Prototype</title>
-  <style>
-    body {{ font-family: system-ui, -apple-system, sans-serif; max-width: 780px; margin: 2rem auto; padding: 0 1rem; color: #1a202c; line-height: 1.5; }}
-    .banner {{ background: #fff7ed; border-left: 4px solid #c2410c; padding: 0.75rem 1rem; margin: 1rem 0; font-size: 0.95rem; }}
-    .card {{ border: 1px solid #cbd5e1; border-radius: 6px; padding: 1.25rem; margin-top: 1rem; }}
-    button {{ background: #0f766e; color: #fff; border: 0; padding: 0.5rem 1.25rem; border-radius: 4px; cursor: pointer; font-weight: 600; }}
-    .meta {{ color: #475569; font-size: 0.875rem; }}
-  </style>
-</head>
-<body>
-  <h1>GlaucoTrust — Research Prototype ({mode_label})</h1>
-  <div class="banner">
-    <strong>Disclaimer:</strong> Research prototype; not a clinical diagnosis.
-    Grad-CAM heatmaps explain the <em>visual encoder logit only</em>; anatomy features are displayed separately and are not used in the shipped B1 model path because zero-shot segmenter gate G3 failed on PAPILA v2 (D23).
-  </div>
-  <div class="card">
-    <form action="/api/v1/predict" method="post" enctype="multipart/form-data">
-      <input type="hidden" name="csrf_token" value="{csrf_token}">
-      <label for="image"><strong>Retinal fundus photograph</strong> (JPEG/PNG, &le;10 MB, &ge;512 px shorter side, &le;25 MP):</label><br><br>
-      <input id="image" type="file" name="image" accept="image/jpeg,image/png" required>
-      <button type="submit">Analyze</button>
-    </form>
-  </div>
-  <p class="meta">
-    Single-site, single-camera research dataset (PAPILA v2, Topcon TRC-NW400). No generalisation or clinical claim is supported.
-    Uploads are EXIF-stripped and deleted after 24 hours.
-  </p>
-</body>
-</html>
-"""
 
 
 def _error_response(http_status: int, code: str, message: str, request_id: str) -> Response:
@@ -174,8 +140,8 @@ def create_app(
     @app.get("/")
     def index() -> Response:
         token = session.setdefault("csrf_token", secrets.token_urlsafe(32))
-        mode_label = f"{bundle_model_path} Real Bundle" if (use_real_pipeline and bundle_loaded) else "WP1 Stub"
-        html = _UPLOAD_PAGE_TEMPLATE.format(csrf_token=token, mode_label=mode_label)
+        mode_label = f"{bundle_model_path} Offline Bundle" if (use_real_pipeline and bundle_loaded) else "Stub Mode"
+        html = UI_HTML_TEMPLATE.format(csrf_token=token, mode_label=mode_label)
         resp = Response(html, status=200, mimetype="text/html")
         resp.headers["X-Content-Type-Options"] = "nosniff"
         return resp
