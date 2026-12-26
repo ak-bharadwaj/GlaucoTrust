@@ -88,13 +88,19 @@ UI_HTML_TEMPLATE = """<!doctype html>
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 1.15rem;
     }}
-    .grid-3 {{
+    .grid-4 {{
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 0.9rem;
     }}
+    @media (max-width: 900px) {{
+      .grid-4 {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }}
+    }}
     @media (max-width: 820px) {{
-      .grid-2, .grid-3 {{ grid-template-columns: 1fr; }}
+      .grid-2 {{ grid-template-columns: 1fr; }}
+    }}
+    @media (max-width: 540px) {{
+      .grid-4 {{ grid-template-columns: 1fr; }}
     }}
     .dropzone {{
       border: 2px dashed #b4c8cf;
@@ -244,7 +250,7 @@ UI_HTML_TEMPLATE = """<!doctype html>
 
       <div class="card" id="visualCard">
         <h2>Overlays &amp; Visual Attribution</h2>
-        <div class="grid-3" id="artifactGrid"></div>
+        <div class="grid-4" id="artifactGrid"></div>
       </div>
 
       <div class="card" id="anatomyCard">
