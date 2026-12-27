@@ -1,0 +1,28 @@
+{
+  "recipe_id": "R1_cosine",
+  "source": "seed 11 inner-OOF logits only (zero outer-test peeking)",
+  "per_outer_fold_T": [
+    3.02416,
+    3.48091,
+    2.67664,
+    4.07837,
+    3.26899
+  ],
+  "median_T": 3.26899,
+  "per_outer_fold_ece10_raw": [
+    0.18229,
+    0.22259,
+    0.17781,
+    0.23047,
+    0.19699
+  ],
+  "per_outer_fold_ece10_cal": [
+    0.07329,
+    0.081,
+    0.03431,
+    0.05439,
+    0.05742
+  ],
+  "mean_ece10_raw": 0.20203,
+  "mean_ece10_cal": 0.06008
+}

@@ -34,14 +34,14 @@ if (Get-Command uv -ErrorAction SilentlyContinue) {
     & $py -m pip install --no-deps -e .
 }
 
-# Assemble offline bundle from models_local/ if all weights exist
+# Assemble offline bundle from models_local/ if all weights exist (defaults to validated WP4 B1)
 $reqWeights = @("models_local\localizer.safetensors", "models_local\segmenter.safetensors")
-$clf = if (Test-Path "models_local\classifier.safetensors") { "models_local\classifier.safetensors" }
-       elseif (Test-Path "models_local\classifier_b1_demo.safetensors") { "models_local\classifier_b1_demo.safetensors" }
+$clf = if (Test-Path "models_local\classifier_b1_demo.safetensors") { "models_local\classifier_b1_demo.safetensors" }
+       elseif (Test-Path "models_local\classifier.safetensors") { "models_local\classifier.safetensors" }
        else { $null }
 if ((Test-Path $reqWeights[0]) -and (Test-Path $reqWeights[1]) -and $clf) {
-    $cal = if (Test-Path "reports\v2\calibration_v2.json") { "reports\v2\calibration_v2.json" } else { "reports\wp7\calibration.json" }
-    $meta = if (Test-Path "reports\v2\demo_v2_meta.json") { "reports\v2\demo_v2_meta.json" } else { "reports\wp9\demo_refit_meta.json" }
+    $cal = "reports\wp7\calibration.json"
+    $meta = "reports\wp9\demo_refit_meta.json"
     $sha = (git rev-parse HEAD).Trim()
     & $py scripts/build_bundle.py `
         --out-dir bundle_local `

@@ -1,0 +1,16 @@
+{
+  "timestamp_utc": "2026-12-27T08:18:56.971901+00:00",
+  "label": "v2, post-hoc",
+  "recipe_id": "R1_cosine",
+  "use_flip_tta": false,
+  "epoch_map": {
+    "m": 8
+  },
+  "seeds": [
+    11,
+    22,
+    33
+  ],
+  "fold_hash": "237D08829B6B93D0AE90507BEFF887CA668625B5B2FED17D6AAEA2758BE5FE95",
+  "elapsed_hours": 0.4033
+}

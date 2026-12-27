@@ -1,0 +1,182 @@
+{
+  "timestamp_utc": "2026-12-27T06:22:27.822260+00:00",
+  "label": "v2, post-hoc",
+  "mode": "screen_inner_folds_only",
+  "screening_seed": 11,
+  "fold_hash": "237D08829B6B93D0AE90507BEFF887CA668625B5B2FED17D6AAEA2758BE5FE95",
+  "kaggle_kernels": [
+    {
+      "id": "bharadwajakshith/glaucotrust-v2-posthoc-screen",
+      "folds": "R1/R2/R3 o0-o4, R5 o0-o2",
+      "gpu_seconds": 18011.922
+    },
+    {
+      "id": "bharadwajakshith/glaucotrust-v2-screen-r5-tail",
+      "folds": "R5 o3-o4",
+      "gpu_seconds": 4986.878
+    }
+  ],
+  "total_screen_gpu_hours": 6.3886,
+  "scores": {
+    "R1_cosine": {
+      "mean_inner_macro_f1": 0.526291,
+      "per_outer_fold_inner_oof": [
+        0.563717,
+        0.504387,
+        0.523185,
+        0.517265,
+        0.5229
+      ],
+      "mean_inner_macro_f1_tta_diag": 0.518492,
+      "median_best_epoch": 8,
+      "best_epochs_all_20": [
+        16,
+        5,
+        4,
+        10,
+        9,
+        16,
+        5,
+        8,
+        5,
+        5,
+        4,
+        4,
+        18,
+        24,
+        11,
+        10,
+        5,
+        13,
+        3,
+        17
+      ]
+    },
+    "R2_strong_aug_cos": {
+      "mean_inner_macro_f1": 0.507214,
+      "per_outer_fold_inner_oof": [
+        0.561217,
+        0.50796,
+        0.533096,
+        0.441208,
+        0.492591
+      ],
+      "mean_inner_macro_f1_tta_diag": 0.477867,
+      "median_best_epoch": 11,
+      "best_epochs_all_20": [
+        12,
+        14,
+        18,
+        40,
+        6,
+        5,
+        14,
+        20,
+        4,
+        30,
+        15,
+        18,
+        15,
+        6,
+        6,
+        6,
+        10,
+        6,
+        10,
+        7
+      ]
+    },
+    "R3_size448_strong_cos": {
+      "mean_inner_macro_f1": 0.501077,
+      "per_outer_fold_inner_oof": [
+        0.541807,
+        0.49255,
+        0.518158,
+        0.48641,
+        0.466462
+      ],
+      "mean_inner_macro_f1_tta_diag": 0.486602,
+      "median_best_epoch": 10,
+      "best_epochs_all_20": [
+        24,
+        29,
+        28,
+        10,
+        13,
+        12,
+        9,
+        2,
+        5,
+        7,
+        14,
+        28,
+        8,
+        8,
+        3,
+        23,
+        19,
+        2,
+        9,
+        10
+      ]
+    },
+    "R5_convnext_tiny_448": {
+      "mean_inner_macro_f1": 0.437125,
+      "per_outer_fold_inner_oof": [
+        0.356539,
+        0.411473,
+        0.456968,
+        0.474641,
+        0.486003
+      ],
+      "mean_inner_macro_f1_tta_diag": 0.428106,
+      "median_best_epoch": 7,
+      "best_epochs_all_20": [
+        13,
+        2,
+        7,
+        7,
+        1,
+        2,
+        11,
+        7,
+        18,
+        33,
+        5,
+        3,
+        4,
+        8,
+        23,
+        34,
+        6,
+        16,
+        7,
+        11
+      ]
+    },
+    "R4_size448_flip_tta": {
+      "mean_inner_macro_f1": 0.486602,
+      "per_outer_fold_inner_oof": [
+        0.541778,
+        0.46731,
+        0.503508,
+        0.461959,
+        0.458455
+      ],
+      "median_best_epoch": 10
+    },
+    "R6_ens_effb0_convnext_tta": {
+      "mean_inner_macro_f1": 0.506925,
+      "per_outer_fold_inner_oof": [
+        0.541757,
+        0.477084,
+        0.535414,
+        0.486774,
+        0.493595
+      ],
+      "median_best_epoch_b0": 10,
+      "median_best_epoch_convnext": 7
+    }
+  },
+  "winner_recipe_id": "R1_cosine"
+}

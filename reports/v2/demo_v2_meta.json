@@ -1,0 +1,28 @@
+{
+  "timestamp_utc": "2026-12-27T08:18:56.971488+00:00",
+  "label": "v2, post-hoc",
+  "recipe_id": "R1_cosine",
+  "use_flip_tta": false,
+  "members": [
+    {
+      "tag": "m",
+      "arch": "efficientnet_b0",
+      "size": 384,
+      "lr": 0.0001,
+      "epochs": 8,
+      "class_counts": {
+        "0": 332,
+        "1": 86,
+        "2": 67
+      },
+      "class_weights": [
+        0.486948,
+        1.879845,
+        2.412935
+      ],
+      "checkpoint_file": "classifier_v2_m.safetensors",
+      "checkpoint_sha256": "63BCE11A921F9D4A1FFFB81AA710072D2A7A4B3D6F41F6C8590E043242C1205F"
+    }
+  ],
+  "note": "All-PAPILA demo refit. Training-set scores are NEVER computed or reported."
+}
