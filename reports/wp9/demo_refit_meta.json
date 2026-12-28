@@ -1,7 +1,8 @@
 {
-  "timestamp_utc": "2026-12-24T16:05:55.158673+00:00",
-  "task": "wp9_all_papila_b1_demo_refit",
+  "timestamp_utc": "2026-12-27T14:50:41.273681+00:00",
+  "task": "wp9_all_papila_b1_demo_refit_balanced",
   "bundle_model_path": "B1",
+  "git_commit": "79d489a6d7a99b2e847165582a1c84abd32ab8b9",
   "n_train_eyes": 485,
   "n_unlocalized_skipped": 3,
   "class_counts": {
@@ -10,9 +11,9 @@
     "2": 67
   },
   "class_weights": [
-    1.0,
-    1.0,
-    1.0
+    0.486948,
+    1.879845,
+    2.412935
   ],
   "head_epochs": 5,
   "full_lr": 0.0001,
@@ -25,6 +26,6 @@
     "laplacian_var_p01": 5.310744,
     "laplacian_var_p99": 38.611040999999986
   },
-  "checkpoint_sha256": "6D340156DA75EABE5DD612FA28134B0F0A7C1FA90E3986B59E960BBF3CC269CA",
-  "note": "Demo refit on all localized PAPILA eyes. Training-set scores are NEVER computed or reported (\u00a77)."
+  "checkpoint_sha256": "A6281FAE962D7C1DB8A4F8E986A7B3A36E16032996B54A1AFA6D133F716D1080",
+  "note": "Balanced-weight B1 demo refit on all localized PAPILA eyes. Supersedes unweighted wp9 run (class_weights=[1,1,1]). Training-set scores are NEVER computed or reported (\u00a77)."
 }

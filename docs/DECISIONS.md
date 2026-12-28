@@ -340,3 +340,15 @@
   - `D10` reproducibility rerun (`s11_o0_refit` vs rerun, `lr=1e-4`, `14` epochs): `max_abs_logit_diff = 0.001336`, `mean_abs_logit_diff = 0.000522`.
   - All `15/15` refit checkpoints verified private in Kaggle outputs (`5` per seed).
 - **Decision:** **`G2` is `APPROVED`.** Most-frequently-selected LR (`1e-4`, `13/15` folds) and overall median best inner epoch (`13`) are locked for the `WP9` all-PAPILA `B1` demo refit (never scored on training data).
+
+### D25 — Post-Hoc `vCDR` Site-Calibration Extension Protocol & Primary Method
+- **Status:** **`APPROVED`** (`2026-12-27`, closing batch decision; **post-hoc, PAPILA-informed**)
+- **Master Plan reference:** §2 Rule 4, §9 (`G3`), `docs/EXTENSION.md` (frozen at `88cf104` / `ffa71b1`).
+- **Scope & disclosure:** Strictly **post-hoc and PAPILA-informed**; **all original main-study results and `G3 = FAIL` (`D23`) remain unchanged**. Makes **no novel-algorithm claim** (credits Kervadec et al. 2019, Bateson et al. 2020/2021, and Meng et al. 2023/2024).
+- **Decision:**
+  1. **Primary method:** **Frozen Chákṣu-trained segmenter plus scalar post-hoc calibration layer** (offset / linear OLS fitted from `K` target-site `vCDR` values, leaving masks unchanged).
+  2. **Comparison arms only:** `cup_threshold` tuning, `number_only_decoder` fine-tuning, and supervised `mask_finetune` (upper bound) are recorded strictly as comparisons alongside the image-free **local-mean baseline** evaluated on the identical frozen patient draws (`draws_seed20261224.json`, SHA-256 `8BDAB25E070C161B0ECFF9597501D35F903A39777A61D22CABB38FC6916FD729`).
+  3. **Chákṣu camera hold-out controls:** Leave-one-camera-out hold-outs (`Remidio+Forus → Bosch`, `Remidio+Bosch → Forus`) serve solely to contrast within-panel camera shift against cross-site grading-convention shift.
+  4. **Unrun arms disclosed transparently:** PAPILA `number_only_decoder` (`K=10, 20, 50`) and `mask_finetune` (`K=5..50`) remain `NOT RUN` (4.0 h cap hit at draw 373 of `K=5`); no reruns or method tuning permitted.
+  5. **Reliability rule retained:** `vCDR MAE <= 0.10` in **`>= 97.5%`** of patient-grouped draws; check zero-shot bias before applying small-`K` calibration.
+

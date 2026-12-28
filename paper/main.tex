@@ -1,0 +1,163 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\title{GlaucoTrust: Controlled Evaluation of Test-Time-Augmentation vCDR Variability and Cross-Site Calibration for Three-Class Glaucoma Assessment}
+
+\author{\IEEEauthorblockN{Akshith Bharadwaj}
+\IEEEauthorblockA{Independent Research Prototype (Not a Clinical Diagnostic Device)\\
+Repository: \url{https://github.com/ak-bharadwaj/GlaucoTrust}}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We evaluate whether test-time-augmentation (TTA) variability of the vertical cup-to-disc ratio (vCDR) improves three-class retinal fundus classification (healthy, glaucoma, glaucoma suspect) or selective referral over a point vCDR estimate and a patient-level shuffled control, under strict separation between external segmentation training (Ch\'ak\d{s}u~v2, CC~BY~4.0) and target evaluation (PAPILA~v2, 244 patients / 488 eyes). In a pre-registered nested cross-validation pipeline ($5 \times 4 \times 3$; 135 classifier runs), a Ch\'ak\d{s}u-trained disc localiser initially failed gate~G1 (full-disc-in-crop mean 0.91701 vs.\ 0.95 target) and passed after one disclosed PAPILA-informed augmentation retry (0.99385; 3 localisation failures). However, the Ch\'ak\d{s}u-trained segmenter failed zero-shot gate~G3 on PAPILA~v2 (disc Dice 0.89932, cup Dice 0.50728, vCDR MAE 0.19105, valid rate 0.99385; no retry per protocol~D4), exhibiting a $+0.1820/+0.1854$ upward vCDR shift while retaining $r = 0.7755/0.7745$ correlation. Visual baseline~B1 passed gate~G2 (macro-F1 0.502236, 95\% CI [0.457421, 0.540779] vs.\ majority class 0.270402), and temperature scaling cut 10-bin ECE from 0.191853 to 0.054993 (seed~11). In exploratory fusion, TTA vCDR spread (mean std 0.009302; $q_{05}$--$q_{95}$ coverage of the two-expert mean only 9/485 = 1.86\%, or 11.55\% after removing global mean bias) showed no correlation with error ($\rho = -0.0269/-0.0381$) or inter-expert disagreement ($\rho = -0.0003$), and M2 (0.524972) did not improve over M1 (0.528238; $\Delta = -0.003163$, CI [$-0.014869$, $+0.007535$]) or beat shuffled control~C1 ($p_{95} = 0.525239$). A post-hoc classifier variant (\texttt{v2, post-hoc}, cosine LR \texttt{R1\_cosine}) also underperformed~B1 on outer test (0.468443 vs.\ 0.502236, $\Delta = -0.033793$). In a disclosed post-hoc calibration extension (D25), leave-one-camera-out Ch\'ak\d{s}u hold-outs (same grading panel) showed near-zero zero-shot bias ($-0.00231$ Bosch; $-0.00287$ Forus; cup Dice 0.901--0.918), consistent with grading-convention shift rather than camera hardware alone as a major contributor. On PAPILA~v2, frozen-segmenter linear calibration reached vCDR MAE $\le 0.10$ in 98.8\% of 500 draws at $K = 20$ patients (mean MAE 0.07783), outperforming an image-free local-mean baseline (MAE 0.12546, 0.0\%), cup-threshold tuning (0.0\%), and short $K=5$ decoder tuning (15.28\%, AUC drop).
+\end{abstract}
+
+\begin{IEEEkeywords}
+glaucoma, vertical cup-to-disc ratio, test-time augmentation, uncertainty, calibration, cross-site domain shift
+\end{IEEEkeywords}
+
+\section{Introduction}
+Glaucoma is a leading cause of irreversible blindness worldwide, projected to affect 111.8~million people aged 40--80 by 2040~\cite{tham2014}. Color fundus photography provides an accessible view of the optic nerve head (ONH), where ophthalmologists inspect the optic disc, optic cup, and vertical cup-to-disc ratio (vCDR). End-to-end classifiers emit probabilities without anatomical quantities, whereas anatomy-based pipelines degrade when optic disc or cup segmentation shifts across cameras, clinical sites, or human grading conventions.
+
+GlaucoTrust evaluates a reproducible three-class research prototype (\emph{healthy}, \emph{glaucoma}, \emph{glaucoma suspect}) around one pre-registered question: \emph{do test-time-augmentation (TTA) spread features of vCDR improve three-class classification or selective risk beyond a point vCDR estimate and a shuffled-uncertainty control?} All experiments preserve negative outcomes, strict patient grouping, and separation between external segmentation training (Ch\'ak\d{s}u~v2) and evaluation (PAPILA~v2). Because PAPILA~v2 originates from one site and camera (Topcon TRC-NW400) with only 68 suspect eyes, \textbf{no clinical utility or generalisation claim is made}, and we claim \textbf{no algorithmic novelty}.
+
+\section{Related Work}
+\subsection{ONH Segmentation and Public Datasets}
+U-Net~\cite{ronneberger2015} and EfficientNet-B0~\cite{tan2019} remain standard baselines for ONH segmentation and fundus classification. PAPILA~v2~\cite{kovalyk2022,papilav2} provides 488 paired OD/OS photographs from 244 patients (333 healthy, 87 glaucoma, 68 suspect) with two experts' contour annotations. Ch\'ak\d{s}u~v2~\cite{kumar2023} (CC~BY~4.0, DOI \texttt{10.6084/m9.figshare.20123135.v2}) supplies 1,345 multi-camera images (Bosch 145, Forus 126, Remidio 1,074) with five experts' masks and precomputed STAPLE consensus masks. Earlier plans considered REFUGE1~\cite{orlando2020}, REFUGE2~\cite{fang2022}, and G1020~\cite{bajwa2020}; REFUGE1 was replaced by Ch\'ak\d{s}u~v2 (decision~D20) because REFUGE1 publication requires email approval, REFUGE2 was excluded for potential camera overlap with PAPILA, and G1020 lacked a verifiable licence. In the post-hoc extension, Drishti-GS was unreachable (DNS failure, two attempts, 2026-12-24), and RIM-ONE~DL~\cite{fumero2020} was excluded because its official README forbids combining external databases for training or tuning.
+
+\subsection{Segmentation Uncertainty in Glaucoma Diagnosis}
+The closest prior study is Wundram et~al.~\cite{wundram2024}, comparing deterministic U-Net, Probabilistic U-Net~\cite{kohl2018}, PHiSeg~\cite{baumgartner2019}, MC~Dropout~\cite{gal2015}, and ensembles (10 seeds, 11 experts) on Ch\'ak\d{s}u for binary (\emph{suspect} vs.\ \emph{not suspect}) classification. Their probabilistic models improved 72-bin Rim Thickness Curve AUROC (0.857~$\to$~0.899), \emph{but not CDR-only AUROC} (deterministic U-Net 0.888 vs.\ Probabilistic U-Net 0.869, PHiSeg 0.882, MC~Dropout 0.887, ensemble 0.886). Unlike~\cite{wundram2024}, GlaucoTrust enforces strict external-only segmenter training, three-class evaluation, $5 \times 4 \times 3$ patient-grouped nested CV, 2,000 patient-level bootstrap resamples, temperature scaling~\cite{guo2017}, selective referral (AURC~\cite{geifman2017}), Grad-CAM~\cite{selvaraju2016}, and a paired-eye shuffled control~(C1).
+
+\subsection{Scalar Weak Supervision and Constrained Adaptation}
+For the post-hoc extension (Section~V), differentiable scalar-constraint penalties were introduced by Kervadec et~al.~\cite{kervadec2019} and adapted to source-relaxed domain adaptation without target masks by Bateson et~al.~\cite{bateson2020,bateson2021}. Differentiable vCDR supervision layers for OD/OC segmentation were proposed by Meng et~al.~\cite{meng2023,meng2024}. We credit these works explicitly and claim no novel method.
+
+\section{Methodology}
+Fig.~\ref{fig:method} summarises the pipeline and the strict separation between external segmentation training and target evaluation.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.98\textwidth]{figures/fig_method_diagram.pdf}
+  \caption{GlaucoTrust pipeline separating external Ch\'ak\d{s}u~v2 localiser/segmenter training (top, zero PAPILA paths) from patient-grouped PAPILA~v2 evaluation (bottom). Because zero-shot G3 failed, the shipped offline application deploys temperature-scaled visual baseline~B1 ($T=3.32148$) with quality gating, referral, and \texttt{conv\_head} Grad-CAM.}
+  \label{fig:method}
+\end{figure*}
+
+\subsection{Data Governance, Splits, and Duplicate Screening}
+PAPILA~v2 (\texttt{PAPILA.zip}, SHA-256 \texttt{15B053DF...2A7D}, academic use under GPL~3.0 confirmed by project owner) uses canonical \texttt{class\_order = ["healthy", "glaucoma", "suspect"]} (0, 1, 2). Eleven LF/CRLF contour duplicate copies (\texttt{" 2.txt"}) were ignored without modifying raw files (D16). Exact SHA-256 found zero duplicates; 64-bit pHash (Hamming $\le 6$) flagged 308 cross-patient pairs driven by circular camera borders. As an approved deviation from manual review (\textbf{D19, not human review}), an automated green-channel SIFT/RANSAC vessel screen (locked on 150 positive vs.\ 200 negative controls at threshold 7 inliers) flagged 0/308 pairs (max 4 inliers).
+
+Nested splits (D18: 5 outer $\times$ 4 inner folds, \texttt{StratifiedGroupKFold} by \texttt{patient\_id}, seeds 11, 22, 33) were generated with \texttt{scikit-learn~1.9.1} (avoiding PR~\#32540 in 1.6.1), locked at \texttt{fold\_hash = 237D0882...5FE95}. Ch\'ak\d{s}u~v2 (D20 Option~A) pools 1,345 STAPLE pairs stratified 85/15 by camera (\texttt{seed=42}; known Bosch \texttt{P<n>} pairs grouped; 1,285 rows lack patient IDs and are split image-level), locked at \texttt{split\_hash = 9DE9A739...8127}. Zero PAPILA paths enter localiser or segmenter training (D4).
+
+\subsection{Models, TTA, Fusion, Calibration, and Rejection Rules}
+\textbf{Localiser (WP3) and Segmenter (WP5):} \texttt{smp.Unet} (\texttt{efficientnet-b0}), $512\times 512$, loss $0.5\cdot\text{soft\_Dice} + 0.5\cdot\text{BCE}$, AdamW ($\text{lr}=3\times 10^{-4}$, $\text{wd}=10^{-4}$), batch~8, max 100 epochs, patience~15. Crops use $3\times$ maximum disc bounding-box side (failure if largest component $<0.1\%$ of image).
+
+\textbf{Classifier B1 (WP4):} \texttt{timm} \texttt{efficientnet\_b0}, $384\times 384$ localiser crops, FP32, balanced cross-entropy $N/(3n_c)$, 5 head-only epochs ($10^{-3}$) plus up to 40 unfrozen epochs (patience~8, $\text{lr}\in\{10^{-4},3\times 10^{-5}\}$), totalling 135 runs.
+
+\textbf{TTA (WP6):} $K=16$ ($\text{hflip}\times\{-10,-5,5,10\}^\circ\times\gamma\{0.9,1.1\}$), bilinear inverse warping of probability maps, threshold 0.5, largest connected component, validity ($\text{outside}\le 0.05$, no crop-border touch), inclusive vertical extent, population std ($\text{ddof}=0$), linear $q_{05}/q_{95}$, and \texttt{null} if $\text{valid\_rate} < 0.80$.
+
+\textbf{Fusion, Controls, and Rejection (WP7/D9/D13):} Standardised balanced L2 logistic regression ($C\in\{0.01,0.1,1,10\}$) on inner-OOF visual logits: B0 (point vCDR), B1 (visual), M1 (B1+mean vCDR), M2 (M1+spread/valid\_rate), C1 (20 patient-level paired-eye permutations), and R1 (80\% coverage: max-prob vs.\ vCDR std). Bounded scalar temperature scaling ($T\in[0.05,10]$) minimises inner-OOF NLL. Unlocalised/rejected eyes enter \texttt{rejected\_no\_pred} as false negatives in all-eye denominators, receive confidence~0.0 in tie-averaged AURC, and are excluded from ECE/Brier/AUC with \texttt{n\_excluded\_no\_probs} reported. Outer-test scoring runs once per authorised model via \texttt{scripts/evaluate\_outer.py} (append-only \texttt{reports/test\_ledger.csv}).
+
+\section{Main Study Results and Post-Hoc Classifier Check}
+\subsection{Disc Localisation (WP3, Gate G1)}
+Baseline \texttt{flip\_only} (commit \texttt{d588c4c}) achieved Ch\'ak\d{s}u val Dice 0.97686 but PAPILA full-disc-in-crop mean \textbf{0.91701} (24 loc failures, 17/16 crop-missed-GT) $\to$ \textbf{G1: FAIL}. One disclosed PAPILA-informed augmentation retry (D21, commit \texttt{313cf02}) reached Ch\'ak\d{s}u val Dice 0.97739 and PAPILA full-disc-in-crop mean \textbf{0.99385} (485/488 for both \texttt{exp1} and \texttt{exp2}; 3 failures: \texttt{RET055OD}, \texttt{RET093OD}, \texttt{RET268OD}; mean disc Dice 0.90618) $\to$ \textbf{G1: PASS / APPROVED (D22)}.
+
+\subsection{Zero-Shot Segmentation (WP5, Gate G3: FAIL)}
+Trained solely on Ch\'ak\d{s}u~v2 (\texttt{best\_epoch=64/79}, 1.552\,h, zero PAPILA paths), in-domain Ch\'ak\d{s}u val reached disc Dice 0.97621 and cup Dice 0.92058. Zero-shot on PAPILA~v2 ($n=488$), Table~\ref{tab:g3} shows all three overlap/error criteria failed. Predicted vCDR averaged 0.5488 vs.\ GT 0.3668 (\texttt{exp1}) / 0.3634 (\texttt{exp2}), a $+0.1820/+0.1854$ systematic upward shift on 95.1\%/95.5\% of eyes, while Pearson correlation stayed $r = 0.7755/0.7745$ (inter-expert MAE 0.0363, bias $+0.0035$, $r=0.9536$). Per D4 and D23, \textbf{no retry was run}, G3~=~FAIL was accepted, and M1/M2 were labelled \emph{exploratory}.
+
+\begin{table}[t]
+  \centering
+  \caption{Zero-Shot Ch\'ak\d{s}u~v2 $\to$ PAPILA~v2 Segmentation (Gate~G3)}
+  \label{tab:g3}
+  \begin{tabular}{lrrrrc}
+    \toprule
+    Criterion & Target & \texttt{exp1} & \texttt{exp2} & Mean & Status \\
+    \midrule
+    Disc Dice & $\ge 0.90$ & 0.92029 & 0.87836 & 0.89932 & FAIL \\
+    Cup Dice & $\ge 0.75$ & 0.52030 & 0.49426 & 0.50728 & FAIL \\
+    vCDR MAE & $\le 0.10$ & 0.18973 & 0.19237 & 0.19105 & FAIL \\
+    Valid rate & $\ge 0.90$ & --- & --- & 0.99385 & PASS \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Visual Baseline B1 (WP4, G2: PASS) and Negative \texttt{v2, post-hoc}}
+Across 135/135 FP32 runs (seeds 11, 22, 33; commit \texttt{4ef1cf5}; \texttt{test\_ledger.csv} row~1), \textbf{B1} achieved mean macro-F1 \textbf{0.502236} (95\% patient bootstrap CI [0.457421, 0.540779]) vs.\ majority-class 0.270402 $\to$ \textbf{G2: PASS (D24)}. The D10 reproducibility rerun (\texttt{s11\_o0\_refit}) measured \texttt{max\_abs\_logit\_diff = 0.001336}.
+
+In a separate pre-committed \textbf{\texttt{v2, post-hoc}} experiment (commit \texttt{1760d06}, 6.90\,h GPU total), six recipes (cosine LR, stronger augmentation, $448\times 448$, horizontal-flip TTA, \texttt{convnext\_tiny}, and an ensemble) were screened strictly on seed~11 inner folds. Cosine-LR EfficientNet-B0 (\texttt{R1\_cosine}, $384\times 384$, standard aug, no TTA) won inner screening (0.526291, median best epoch~8 vs.\ \texttt{R2} 0.507214, \texttt{R6} 0.506925, \texttt{R3} 0.501077, \texttt{R4} 0.486602, \texttt{R5} 0.437125), but scored \emph{worse} on the single outer-test evaluation (\texttt{test\_ledger.csv} row~2, Table~\ref{tab:cls}): macro-F1 \textbf{0.468443} (CI [0.422775, 0.510730], $\Delta = -0.033793$ vs.\ B1). Noisy early stopping across small inner validation folds (best epoch range 3--24) likely attenuated outer-fold learning under cosine decay. \textbf{B1 remains the shipped offline model.}
+
+\begin{table}[t]
+  \centering
+  \caption{PAPILA~v2 Classification and Fusion (Mean Across Seeds 11, 22, 33)}
+  \label{tab:cls}
+  \setlength{\tabcolsep}{3.5pt}
+  \resizebox{\columnwidth}{!}{%
+  \begin{tabular}{lrrrrr}
+    \toprule
+    Model & Macro-F1 & Susp.\ Rec & AURC & ECE-10 & Brier \\
+    \midrule
+    B1 (WP4, shipped) & \textbf{0.5022} & 0.2108 & \textbf{0.2146} & 0.2068 & 0.5323 \\
+    \texttt{v2 R1\_cosine}* & 0.4684 & 0.2157 & 0.2478 & 0.2158 & 0.5631 \\
+    \midrule
+    B0 (point vCDR)$\dagger$ & 0.5095 & 0.2843 & 0.2367 & 0.0948 & 0.5273 \\
+    M1 (B1+vCDR)$\dagger$ & 0.5282 & 0.3529 & 0.2649 & 0.0749 & 0.5150 \\
+    M2 (M1+spread)$\dagger$ & 0.5250 & 0.3284 & 0.2630 & 0.0675 & 0.5140 \\
+    C1 (20-perm $p_{95}$) & 0.5252 & --- & 0.2764 & --- & --- \\
+    \bottomrule
+    \multicolumn{6}{l}{\scriptsize *Post-hoc negative result (\texttt{v2, post-hoc}). $\dagger$Exploratory only (G3 failed).}
+  \end{tabular}}
+\end{table}
+
+\subsection{TTA Uncertainty Validity, Coverage, Fusion (G4), and R2}
+On 485/488 available eyes (\texttt{features\_hash = 88F5534A...12E15}), \texttt{vcdr\_std} (mean 0.009302, median 0.007990) did not correlate with error (\texttt{exp1}: Spearman $\rho=-0.0269$, AUROC 0.4502; \texttt{exp2}: $\rho=-0.0381$, AUROC 0.4342) or inter-expert disagreement ($\rho=-0.0003$, $p=0.9943$). Crucially, the TTA $q_{05}$--$q_{95}$ interval (mean width \textbf{0.027497}, median 0.023379) covered the two-expert mean vCDR on only \textbf{9/485 eyes (1.86\%)} (\texttt{exp1}: 1.03\%; \texttt{exp2}: 1.65\%). Even after descriptively subtracting the global in-sample mean bias ($+0.18254$), coverage reached only \textbf{56/485 (11.55\%)}---far below a nominal 90\% interval, confirming that TTA spread is a perturbation range, not a calibrated confidence interval.
+
+All three G4 criteria failed: G3 failed, paired $\text{M2}-\text{M1}=-0.003163$ (CI [$-0.014869$, $+0.007535$]), and M2 (0.524972) $<$ C1~$p_{95}$ (0.525239). Under selective referral (R1, 80\% coverage, exploratory M2), calibrated max probability outperformed \texttt{vcdr\_std} (AURC 0.262967 vs.\ 0.365136). On B1 (seed~11 clean test), inner-OOF temperature scaling ($T=3.32148$) cut ECE-10 from 0.191853 to \textbf{0.054993} ($-71.3\%$) and Brier from 0.519462 to 0.455979. Under raw-image R2 corruptions, the quality gate flagged 100\% of Gaussian blur ($\sigma=1,2,4$), 44--46\% of extreme brightness (0.6, 1.4), 44\% of low contrast (0.6), and 57\% of \texttt{jpeg\_q30}; \texttt{conv\_head} Grad-CAM was verified (139,587~B PNG).
+
+\section{Post-Hoc Extension: vCDR Site Calibration (D25)}
+\emph{Explicitly post-hoc and PAPILA-informed (frozen protocol \texttt{docs/EXTENSION.md}; decision~D25). Primary method: frozen segmenter plus scalar calibration layer. Decoder and mask tuning are comparison arms only. Main-study G3~=~FAIL remains unchanged. Success rule: held-out vCDR MAE $\le 0.10$ in $\ge 97.5\%$ of patient-grouped draws.}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.98\textwidth]{figures/fig_error_vs_k.pdf}
+  \caption{(a)~PAPILA~v2 held-out vCDR MAE (mean line and shaded $p_{97.5}$ upper tail across 500 patient-grouped draws; same frozen draws \texttt{draws\_seed20261224.json}) vs.\ adaptation patients~$K$. Linear calibration (D25 primary) passes the 97.5\% reliability threshold at $K=20$ (98.8\% $\le 0.10$), beating the image-free local-mean baseline (MAE 0.125, 0.0\% pass), cup-threshold tuning ($\tau=0.99$), and short $K=5$ decoder tuning. (b)~Zero-shot $|\text{vCDR bias}|$ and cup Dice for within-panel Ch\'ak\d{s}u camera hold-outs vs.\ cross-site PAPILA~v2 transfer.}
+  \label{fig:ext}
+\end{figure*}
+
+\subsection{Within-Panel Camera Shift vs.\ Cross-Site Shift}
+Leave-one-camera-out Ch\'ak\d{s}u hold-outs trained strictly without the target camera showed near-zero bias zero-shot: \textbf{Bosch} ($n=145$) MAE 0.03213, bias $-0.00231$, cup Dice 0.91838; \textbf{Forus} ($n=126$) MAE 0.03937, bias $-0.00287$, cup Dice 0.90067. In contrast, Ch\'ak\d{s}u~$\to$~PAPILA~v2 ($n=485$) yielded MAE 0.19105, bias $+0.1820/+0.1854$, and cup Dice 0.50728 (Fig.~\ref{fig:ext}b). These observations are \emph{consistent with} grading-convention shift (rather than camera hardware alone) as a major contributor to G3's failure; however, because site, patient population, and grading panel vary together, this observational contrast does not prove a single causal mechanism.
+
+\subsection{PAPILA~v2 Calibration Curves and Image-Free Baseline}
+Table~\ref{tab:ext} and Fig.~\ref{fig:ext}a compare all arms on the identical frozen draws (\texttt{draws\_seed20261224.json}). Remarkably, uncalibrated zero-shot predictions (MAE 0.19105) were \emph{worse} than an image-free local-mean baseline predicting $\mu = \bar{y}_{\text{adapt}}$ (MAE 0.124--0.132, AUC 0.50, 0.0\% pass). Adding scalar \textbf{linear calibration} (D25 primary) passed at \textbf{$K=20$ patients} (mean MAE 0.07783, 98.8\% $\le 0.10$, AUC 0.83869), while \textbf{offset} passed at $K=50$ (100\%). Cup-threshold tuning saturated at $\tau=0.99$ (0.0\% pass), and short $K=5$ number-only decoder tuning ($n=373$ before the 4.0\,h cap) reduced MAE to 0.11429 (15.28\% pass) but lowered disc Dice (0.9049~$\to$~0.8803) and glaucoma-vs-healthy AUC (0.8386~$\to$~0.8033). On the already-unbiased Ch\'ak\d{s}u hold-outs, every arm passed at every tested $K$, and small-$K$ calibration slightly \emph{increased} MAE via estimation variance (Bosch: 0.032~$\to$~0.041; Forus: 0.039~$\to$~0.052 at $K=5$), highlighting the need to check bias before calibrating.
+
+\begin{table}[t]
+  \centering
+  \caption{PAPILA~v2 Post-Hoc vCDR Calibration ($n=485$, 500 Draws, MAE / \%$\le 0.10$)}
+  \label{tab:ext}
+  \setlength{\tabcolsep}{3.0pt}
+  \resizebox{\columnwidth}{!}{%
+  \begin{tabular}{lrrrr}
+    \toprule
+    Arm & $K=5$ & $K=10$ & $K=20$ & $K=50$ \\
+    \midrule
+    Zero-shot ($K=0$) & \multicolumn{4}{c}{0.19105 / 0.0\% (AUC 0.8383)} \\
+    Local mean (img-free) & 0.1325 / 0.0\% & 0.1283 / 0.0\% & 0.1255 / 0.0\% & 0.1240 / 0.0\% \\
+    Offset (D25) & 0.0950 / 81.0\% & 0.0921 / 92.0\% & 0.0904 / 97.4\% & \textbf{0.0893 / 100\%} \\
+    Linear (D25 prim.) & 0.0859 / 88.6\% & 0.0805 / 96.2\% & \textbf{0.0778 / 98.8\%} & \textbf{0.0757 / 100\%} \\
+    Cup thresh.\ (GPU) & 0.1650 / 0.0\% & 0.1648 / 0.0\% & 0.1646 / 0.0\% & 0.1647 / 0.0\% \\
+    Decoder (GPU)* & 0.1143 / 15.3\% & NOT RUN & NOT RUN & NOT RUN \\
+    \bottomrule
+    \multicolumn{5}{l}{\scriptsize *Hit 4.0\,h cap at draw 373 of $K=5$; \texttt{mask\_finetune} also NOT RUN.}
+  \end{tabular}}
+\end{table}
+
+\section{Limitations and Conclusion}
+Key limitations include single-site, single-camera classification data (PAPILA~v2, $n=68$ suspect), automated rather than human duplicate screening (D19), missing patient IDs for 1,285 Ch\'ak\d{s}u images, confounded site/population/panel effects preventing causal attribution, wall-clock caps leaving $K\ge 10$ decoder and PAPILA mask-finetune arms unrun, and an earlier unweighted WP9 demo refit bug (main CV unaffected; superseded by the balanced-weight refit). \textbf{No clinical or generalisation claim is supported.} Consistent with Wundram et~al.~\cite{wundram2024}, TTA vCDR spread did not improve classification or selective risk over point vCDR or calibrated visual probabilities, and \texttt{v2, post-hoc} cosine-LR training did not beat~B1. Where cross-site bias exists, frozen-segmenter linear scalar calibration (D25) achieved reliable vCDR error ($\le 0.10$ in 98.8\% of draws) from 20 local patients without altering masks or sacrificing glaucoma-vs-healthy ranking. The deployed GlaucoTrust prototype ships temperature-scaled visual baseline~B1 with offline quality gating, non-fundus rejection, referral, optional local vCDR calibration, and \texttt{conv\_head} Grad-CAM attribution.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}

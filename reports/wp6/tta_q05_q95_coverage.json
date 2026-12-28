@@ -1,0 +1,36 @@
+{
+  "timestamp_utc": "2026-12-27T12:18:24.179819+00:00",
+  "source_csv": "reports/wp6/wp6_anatomy_features.csv",
+  "source_csv_sha256": "258030F54CACA9982ABE32DCE919F40E340CF9BCE21485441C7EAE7422B8E73E",
+  "n_total_eyes": 488,
+  "n_available": 485,
+  "nominal_interval": "q05-q95 (90% if calibrated CI; NOT a calibrated CI)",
+  "coverage_vs_two_expert_mean": {
+    "n_covered": 9,
+    "fraction": 0.018557,
+    "percent": 1.86
+  },
+  "coverage_vs_exp1": {
+    "n_covered": 5,
+    "fraction": 0.010309,
+    "percent": 1.03
+  },
+  "coverage_vs_exp2": {
+    "n_covered": 8,
+    "fraction": 0.016495,
+    "percent": 1.65
+  },
+  "interval_width_q95_minus_q05": {
+    "mean": 0.027497,
+    "median": 0.023379,
+    "p95": 0.052724,
+    "max": 0.30899
+  },
+  "diagnostic_bias_removed_coverage_vs_two_expert_mean": {
+    "global_mean_bias_pred_minus_gt_mean": 0.18254,
+    "n_covered": 56,
+    "fraction": 0.115464,
+    "percent": 11.55,
+    "note": "Descriptive diagnostic only (in-sample shift). Shows TTA spread is severely under-dispersed even after removing mean bias."
+  }
+}

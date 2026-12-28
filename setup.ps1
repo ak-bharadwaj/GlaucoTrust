@@ -34,12 +34,17 @@ if (Get-Command uv -ErrorAction SilentlyContinue) {
     & $py -m pip install --no-deps -e .
 }
 
-# Assemble offline bundle from models_local/ if all weights exist (defaults to validated WP4 B1)
+# Assemble offline bundle from models_local/ if all weights exist (defaults to balanced WP4 B1 demo refit)
 $reqWeights = @("models_local\localizer.safetensors", "models_local\segmenter.safetensors")
+$expectedB1Sha = "A6281FAE962D7C1DB8A4F8E986A7B3A36E16032996B54A1AFA6D133F716D1080"
 $clf = if (Test-Path "models_local\classifier_b1_demo.safetensors") { "models_local\classifier_b1_demo.safetensors" }
        elseif (Test-Path "models_local\classifier.safetensors") { "models_local\classifier.safetensors" }
        else { $null }
 if ((Test-Path $reqWeights[0]) -and (Test-Path $reqWeights[1]) -and $clf) {
+    $actualSha = (Get-FileHash $clf -Algorithm SHA256).Hash
+    if ($actualSha -ne $expectedB1Sha) {
+        Write-Warning "Classifier SHA-256 ($actualSha) differs from expected balanced B1 demo refit ($expectedB1Sha)."
+    }
     $cal = "reports\wp7\calibration.json"
     $meta = "reports\wp9\demo_refit_meta.json"
     $sha = (git rev-parse HEAD).Trim()

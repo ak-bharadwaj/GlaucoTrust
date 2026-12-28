@@ -16,7 +16,9 @@
 | **Chákṣu (`Remidio+Bosch`) → `Forus`** (`n=126`) | Yes | **No** (same `STAPLE`) | **`-0.00287`** | **`0.03937`** | **`0.90067`** | `0.97652` |
 | **Chákṣu (all 3) → `PAPILA v2`** (`n=485` valid) | Yes | **Yes** (`exp1`/`exp2`) | **`+0.1820 / +0.1854`** | **`0.19105`** | **`0.50728`** | `0.89932` |
 
-Holding the grading protocol constant while changing cameras inside Chákṣu leaves zero-shot `vCDR` virtually **unbiased (`≈ -0.002`)** with cup Dice **`0.90–0.92`**. Transferring across sites and grading panels (`Chákṣu → PAPILA`) introduces a **`+0.182–0.185` systematic bias**, pinpointing **optic cup annotation convention shift**—not camera hardware alone—as the dominant cause of `G3: FAIL`.
+Holding the grading protocol constant while changing cameras inside Chákṣu leaves zero-shot `vCDR` virtually **unbiased (`≈ -0.002`)** with cup Dice **`0.90–0.92`**. Transferring across sites and grading panels (`Chákṣu → PAPILA`) introduces a **`+0.182–0.185` systematic bias**, which is **consistent with optic cup annotation convention shift** (rather than camera hardware alone) as a major contributor to `G3: FAIL`. Because site, patient population, and grading panel vary together, this observational comparison does not establish causality.
+
+*(Closing batch `D25` note: frozen segmenter plus scalar calibration layer is primary; decoder/mask tuning are comparisons. Image-free local-mean baseline on the identical frozen draws `draws_seed20261224.json` scored `K=5: 0.13246`, `K=10: 0.12830`, `K=20: 0.12546`, `K=50: 0.12402`, all `0.0% <= 0.10`, `AUC = 0.50` — see `reports/extension/local_mean_baseline.json`.)*
 
 ---
 

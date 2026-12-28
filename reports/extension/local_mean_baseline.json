@@ -1,0 +1,71 @@
+{
+  "timestamp_utc": "2026-12-27T12:18:24.171485+00:00",
+  "arm": "image_free_local_mean_baseline",
+  "draws_file": "reports/extension/draws_seed20261224.json",
+  "draws_sha256": "8BDAB25E070C161B0ECFF9597501D35F903A39777A61D22CABB38FC6916FD729",
+  "source_s0_csv_sha256": "A49F0AEE3840EEE2C8B8AAC2085177087876C9025C4A18262E729BC0CE4DA956",
+  "n_valid_eyes": 485,
+  "n_eligible_patients": 244,
+  "results": {
+    "5": {
+      "n_draws": 500,
+      "vcdr_mae_avg": {
+        "mean": 0.13246,
+        "median": 0.12707,
+        "p95": 0.15832,
+        "p97_5": 0.17075,
+        "pct_draws_le_0_10": 0.0,
+        "success_ge_97_5pct": false
+      },
+      "vcdr_mae_exp1_mean": 0.13168,
+      "vcdr_mae_exp2_mean": 0.13324,
+      "glaucoma_vs_healthy_auc": 0.5,
+      "note": "Constant image-free prediction mu = mean(y_adapt) has AUC = 0.50 (no ranking)."
+    },
+    "10": {
+      "n_draws": 500,
+      "vcdr_mae_avg": {
+        "mean": 0.1283,
+        "median": 0.12508,
+        "p95": 0.14274,
+        "p97_5": 0.14929,
+        "pct_draws_le_0_10": 0.0,
+        "success_ge_97_5pct": false
+      },
+      "vcdr_mae_exp1_mean": 0.12746,
+      "vcdr_mae_exp2_mean": 0.12915,
+      "glaucoma_vs_healthy_auc": 0.5,
+      "note": "Constant image-free prediction mu = mean(y_adapt) has AUC = 0.50 (no ranking)."
+    },
+    "20": {
+      "n_draws": 500,
+      "vcdr_mae_avg": {
+        "mean": 0.12546,
+        "median": 0.12441,
+        "p95": 0.13294,
+        "p97_5": 0.13746,
+        "pct_draws_le_0_10": 0.0,
+        "success_ge_97_5pct": false
+      },
+      "vcdr_mae_exp1_mean": 0.12461,
+      "vcdr_mae_exp2_mean": 0.12632,
+      "glaucoma_vs_healthy_auc": 0.5,
+      "note": "Constant image-free prediction mu = mean(y_adapt) has AUC = 0.50 (no ranking)."
+    },
+    "50": {
+      "n_draws": 500,
+      "vcdr_mae_avg": {
+        "mean": 0.12402,
+        "median": 0.12399,
+        "p95": 0.12878,
+        "p97_5": 0.12977,
+        "pct_draws_le_0_10": 0.0,
+        "success_ge_97_5pct": false
+      },
+      "vcdr_mae_exp1_mean": 0.12309,
+      "vcdr_mae_exp2_mean": 0.12495,
+      "glaucoma_vs_healthy_auc": 0.5,
+      "note": "Constant image-free prediction mu = mean(y_adapt) has AUC = 0.50 (no ranking)."
+    }
+  }
+}

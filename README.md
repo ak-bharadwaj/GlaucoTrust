@@ -24,7 +24,7 @@ Manuscript draft (IEEE format): [`paper/draft.md`](paper/draft.md)
 Place the three checksum-verified `.safetensors` files downloaded from your private Kaggle account in `models_local/`:
 - `localizer.safetensors` (SHA-256 `36A5C493D71904C812605C6CBA779D399FF442BCD8E9C8C1BFC3A482BE19B801`)
 - `segmenter.safetensors` (SHA-256 `F649AC3027B2211CCA7C347E520D5EA14B86940D8FB20DD4DC8597F81E13C020`)
-- `classifier_b1_demo.safetensors` (`6D340156DA75EABE5DD612FA28134B0F0A7C1FA90E3986B59E960BBF3CC269CA`) or `classifier.safetensors`
+- `classifier_b1_demo.safetensors` (`A6281FAE962D7C1DB8A4F8E986A7B3A36E16032996B54A1AFA6D133F716D1080`, balanced class weights `[0.486948, 1.879845, 2.412935]`, supersedes unweighted WP9 refit) or `classifier.safetensors`
 
 ## Summary of Main Study Status
 - **WP0–WP2:** Complete (`PAPILA v2` `244` patients / `488` eyes; `Chákṣu v2` `1,345` images `CC BY 4.0`).
