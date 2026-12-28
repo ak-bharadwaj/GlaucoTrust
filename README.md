@@ -6,7 +6,8 @@ Authoritative plan: [`docs/GlaucoTrust Master Plan.md`](docs/GlaucoTrust%20Maste
 Decision register: [`docs/DECISIONS.md`](docs/DECISIONS.md)  
 Post-hoc extension: [`docs/EXTENSION.md`](docs/EXTENSION.md) · [`reports/EXTENSION_REPORT.md`](reports/EXTENSION_REPORT.md)  
 `v2, post-hoc` recipe list: [`docs/V2_RECIPE.md`](docs/V2_RECIPE.md)  
-Manuscript draft (IEEE format): [`paper/draft.md`](paper/draft.md)
+Manuscript draft (IEEE format): [`paper/draft.md`](paper/draft.md) · PDF: [`paper/main.pdf`](paper/main.pdf)  
+Sequenced Kaggle rerun guide (all 16 runners): [`env/kaggle/runners/README.md`](env/kaggle/runners/README.md)
 
 ## One-Command Local Offline Setup & Start (Windows PowerShell)
 

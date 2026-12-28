@@ -1,0 +1,20 @@
+﻿{
+  "id": "bharadwajakshith/glaucotrust-wp4-b1-s33",
+  "title": "glaucotrust-wp4-b1-s33",
+  "code_file": "run_wp4_s33.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "accelerator": "NvidiaTeslaT4",
+  "dataset_sources": [
+    "bharadwajakshith/glaucotrust-papila-v2-private"
+  ],
+  "competition_sources": [],
+  "kernel_sources": [
+    "bharadwajakshith/glaucotrust-wp3-localizer-g1-d21"
+  ],
+  "model_sources": []
+}

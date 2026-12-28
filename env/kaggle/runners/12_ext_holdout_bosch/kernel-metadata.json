@@ -1,0 +1,18 @@
+﻿{
+  "id": "bharadwajakshith/glaucotrust-ext-holdout-bosch",
+  "title": "glaucotrust-ext-holdout-bosch",
+  "code_file": "run_holdout_bosch.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "accelerator": "NvidiaTeslaT4",
+  "dataset_sources": [],
+  "competition_sources": [],
+  "kernel_sources": [
+    "bharadwajakshith/glaucotrust-chaksu-v2-prep"
+  ],
+  "model_sources": []
+}
